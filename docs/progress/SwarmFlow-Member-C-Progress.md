@@ -1,0 +1,131 @@
+<!-- swarmflow-progress member=C schema=1 -->
+# SwarmFlow Member C progress tracker
+
+**Role** Reviewer experience and hosting
+**Assigned teammate** Add name and GitHub handle
+**Integration reviewer** Member D
+**Last reviewed** Unreviewed
+**Done** 0/8
+
+Connect Streamlit and Plotly to the shared real service. Give a signed-out reviewer a live run, event replay, decision explanation and exact evidence download.
+
+**Source of scope** [Four-member implementation plan](../SwarmFlow-Round-2-Four-Member-Implementation-Plan.md), §6. Check [Round 2 implementation architecture](../SwarmFlow-Round-2-Implementation-Architecture.md) and [Technical stack and implementation guide](../SwarmFlow-Technical-Stack-and-Implementation-Guide.md) for interfaces and acceptance behaviour.
+
+**Repository path** `docs/progress/SwarmFlow-Member-C-Progress.md`
+
+## How to update
+
+Start a work session by checking this ledger and the current plan entry for your task. Finish by recording a narrow evidence link, current status, next action and any dependency or handoff. Author only your member file. If an expected dependency changed, record the risk or ask its owner for an update in your own ledger.
+
+Use one working copy. If the file is in your team's project branch, keep updates there. For work using the shared document directly, update that document in place. Initial statuses are **Not assessed** because implementation evidence has yet to be checked.
+
+| Status | When to use |
+|---|---|
+| Not assessed | No progress evidence has been reviewed |
+| Ready | Prerequisites are satisfied and work can begin |
+| In progress | There is concrete work, with implementation or checks still ongoing |
+| Blocked | A named dependency or problem prevents the next useful step |
+| Implemented | The change exists, with verification or delivery outstanding |
+| Verified | The task's acceptance checks passed, with any required handoff or delivery still open |
+| Done | Acceptance and required handoff or submission are complete and evidenced |
+
+Evidence can be a PR or commit with exact paths, a test command and result, an exported run/report identifier, or an explicitly attributed owner confirmation. A target date is a planning input. Record missing verification as a next action.
+
+## Task ledger
+
+| Task | Status | Evidence | Next action | Blocker | Handoff |
+|---|---|---|---|---|---|
+| C01 | Not assessed | — | Build bounded run controls and label every synthetic preview. | — | — |
+| C02 | Not assessed | — | Render directed edges and step through two events at the same simulation time. | — | — |
+| C03 | Not assessed | — | Show candidate wait, reason and trail score with explicit unavailable states. | — | — |
+| C04 | Not assessed | — | Run the real application service and compare one canonical hash with the CLI. | — | — |
+| C05 | Not assessed | — | Verify the UI ZIP contains the exact manifest, map and resolved configuration. | — | — |
+| C06 | Not assessed | — | Verify a signed-out live run and record the deployment revision. | — | — |
+| C07 | Not assessed | — | Test isolated sessions, playback, exports and the same-commit local fallback. | — | — |
+| C08 | Not assessed | — | Open the final reviewer link and package independently before D submits. | — | — |
+
+## Owned paths
+
+- `app.py`
+- `swarmflow/replay.py`
+- `swarmflow/ui/**`
+- `.streamlit/config.toml`
+- `tests/ui/**`
+- `docs/contributions/C-prototype.md`
+
+## Work and acceptance by task
+
+### C01 · Create Streamlit shell
+
+- **Plan target** 3–4 Dec 2026, Sri Lanka team schedule.
+- **Depends on** D01 bootstrap, fixture IDs from A.
+- **Work** Add run form, scenario/seed/policy selection, baseline notes, failure state and empty state. Separate input form values from displayed result settings.
+- **Relevant owned paths** `app.py`, `swarmflow/ui/**`, `tests/ui/**`.
+- **Acceptance and handoff** A teammate sees the selected choices and clear synthetic data label. Preview data is confined to the development/test path.
+
+### C02 · Build the map and playback projection
+
+- **Plan target** 4–5 Dec 2026, Sri Lanka team schedule.
+- **Depends on** A01 and early fork IDs.
+- **Work** Use Plotly line edges, selectable markers and a simple picker/decision selector. Render directions, shared gates, closure, path and target. Implement frame reconstruction by event `seq`.
+- **Relevant owned paths** `swarmflow/replay.py`, `swarmflow/ui/**`, `tests/ui/**`.
+- **Acceptance and handoff** Step through a labelled test timeline with two equal timestamps. Verify map scale, keyboard-readable selection and explicit closure state.
+
+### C03 · Build decision and trail panels
+
+- **Plan target** 5–7 Dec 2026, Sri Lanka team schedule.
+- **Depends on** A01, B01 trace examples.
+- **Work** Candidate details, estimated walk/wait, chosen path, reason, observation age, used intents, trail reward and observed arrival if available. Handle free-flow and historical score as distinct labels.
+- **Relevant owned paths** `swarmflow/ui/**`, `tests/ui/**`.
+- **Acceptance and handoff** A/B can identify from the view which inputs changed a route. Empty and unavailable fields are handled without invented estimates.
+
+### C04 · Connect live service
+
+- **Plan target** 6–8 Dec 2026, Sri Lanka team schedule.
+- **Depends on** D03, integrated A04 + B02.
+- **Work** Invoke D’s `run_wave`/`compare_wave` from form submit. Retain immutable results and replay cursor in session state. Point the actual app at the running engine.
+- **Relevant owned paths** `app.py`, `swarmflow/ui/**`, `tests/ui/**`.
+- **Acceptance and handoff** UI and CLI match canonical digest on one fixed configuration. Seeking events and switching policies reuse the completed run.
+
+### C05 · Alerts, comparison and downloads
+
+- **Plan target** 8–9 Dec 2026, Sri Lanka team schedule.
+- **Depends on** D04, B07.
+- **Work** Show hold, stale fallback, closure and invariant status. Connect D’s evidence archive. Distinguish metrics from live run and frozen held-out summary.
+- **Relevant owned paths** `app.py`, `swarmflow/ui/**`, `tests/ui/**`.
+- **Acceptance and handoff** Downloaded archive has the exact manifest, map and policy config. Precomputed results and current run are visibly labelled.
+
+### C06 · Deploy and smoke test
+
+- **Plan target** 6 Dec preview, 10 Dec full 2026, Sri Lanka team schedule.
+- **Depends on** D01 dependencies, C04 for live path.
+- **Work** Deploy from GitHub to Streamlit Community Cloud with Python 3.12. Set dev preview and then the candidate branch. Record source revision and tested environment.
+- **Relevant owned paths** `app.py`, `.streamlit/config.toml`, `docs/contributions/C-prototype.md`.
+- **Acceptance and handoff** Signed-out preview opens early. Full candidate launches independently and runs normal, peak and an exception fixture without setup.
+
+### C07 · Browser failure recovery and demo
+
+- **Plan target** 11–13 Dec 2026, Sri Lanka team schedule.
+- **Depends on** C05, C06, D06 traces.
+- **Work** Test cold load, two concurrent sessions, selectors, ZIP and mobile-width readability. Prepare local fallback from the same commit. Write `C-prototype.md` and hand off recording cues.
+- **Relevant owned paths** `tests/ui/**`, `docs/contributions/C-prototype.md`.
+- **Acceptance and handoff** A teammate runs the candidate without help. D has the prototype write-up and verified trace IDs for the demo.
+
+### C08 · Final viewer and link check
+
+- **Plan target** 13–14 Dec 2026, Sri Lanka team schedule.
+- **Depends on** C07, D07.
+- **Work** Verify the prepared release link and commit, rehearse hosting explanation and independently check reviewer access.
+- **Relevant owned paths** `docs/contributions/C-prototype.md`.
+- **Acceptance and handoff** D includes the tested release link and short reviewer path in the submission. C independently opens the final folder.
+
+## Interview evidence
+
+Change the seed and run the real engine. Inspect a route and an exception, then download the matching ZIP and point to the shared CLI/service contract.
+
+Before rehearsal, add the relevant PR or file, acceptance result and trace ID to the corresponding task. Use the final build's actual output when giving numbers or claiming that an exception is handled.
+
+## Update log
+
+| Date | Tasks | Review summary |
+|---|---|---|

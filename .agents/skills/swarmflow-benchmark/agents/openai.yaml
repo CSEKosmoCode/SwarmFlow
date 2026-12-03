@@ -1,0 +1,14 @@
+interface:
+  display_name: SwarmFlow Benchmark
+  short_description: Tune on development seeds and audit paired benchmarks
+  default_prompt: Use $swarmflow-benchmark to compare our routing policies fairly
+    and explain the held-out results.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

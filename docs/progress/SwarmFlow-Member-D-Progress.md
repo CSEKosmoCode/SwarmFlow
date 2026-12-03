@@ -1,0 +1,142 @@
+<!-- swarmflow-progress member=D schema=1 -->
+# SwarmFlow Member D progress tracker
+
+**Role** Evaluation and release
+**Assigned teammate** Add name and GitHub handle
+**Integration reviewer** Member C
+**Last reviewed** Unreviewed
+**Done** 0/8
+
+Compose simulator and policies through the service and CLI. Own canonical outputs, KPI reduction, paired tests, CI, release facts and submission verification.
+
+**Source of scope** [Four-member implementation plan](../SwarmFlow-Round-2-Four-Member-Implementation-Plan.md), §7. Check [Round 2 implementation architecture](../SwarmFlow-Round-2-Implementation-Architecture.md) and [Technical stack and implementation guide](../SwarmFlow-Technical-Stack-and-Implementation-Guide.md) for interfaces and acceptance behaviour.
+
+**Repository path** `docs/progress/SwarmFlow-Member-D-Progress.md`
+
+## How to update
+
+Start a work session by checking this ledger and the current plan entry for your task. Finish by recording a narrow evidence link, current status, next action and any dependency or handoff. Author only your member file. If an expected dependency changed, record the risk or ask its owner for an update in your own ledger.
+
+Use one working copy. If the file is in your team's project branch, keep updates there. For work using the shared document directly, update that document in place. Initial statuses are **Not assessed** because implementation evidence has yet to be checked.
+
+| Status | When to use |
+|---|---|
+| Not assessed | No progress evidence has been reviewed |
+| Ready | Prerequisites are satisfied and work can begin |
+| In progress | There is concrete work, with implementation or checks still ongoing |
+| Blocked | A named dependency or problem prevents the next useful step |
+| Implemented | The change exists, with verification or delivery outstanding |
+| Verified | The task's acceptance checks passed, with any required handoff or delivery still open |
+| Done | Acceptance and required handoff or submission are complete and evidenced |
+
+Evidence can be a PR or commit with exact paths, a test command and result, an exported run/report identifier, or an explicitly attributed owner confirmation. A target date is a planning input. Record missing verification as a next action.
+
+## Task ledger
+
+| Task | Status | Evidence | Next action | Blocker | Handoff |
+|---|---|---|---|---|---|
+| D01 | Not assessed | — | Publish the owned-path scaffold and first green shared environment check. | — | — |
+| D02 | Not assessed | — | Check metric units and joins against a tiny manually audited trace. | — | — |
+| D03 | Not assessed | — | Export a real static wave and hand an actual sample ZIP to C. | — | — |
+| D04 | Not assessed | — | Verify the repeated-run digest and archive contents on the fixed fork. | — | — |
+| D05 | Not assessed | — | Record the frozen revision, 80 manifest digests and full planned 400-run matrix. | — | — |
+| D06 | Not assessed | — | Preserve failed runs and compute valid paired results from verified exports. | — | — |
+| D07 | Not assessed | — | Reconcile report and demo claims with actual evidence and the final release revision. | — | — |
+| D08 | Not assessed | — | Verify folder access and obtain the official submission acknowledgement. | — | — |
+
+## Owned paths
+
+- `swarmflow/service.py`
+- `swarmflow/cli.py`
+- `swarmflow/metrics.py`
+- `swarmflow/invariants.py`
+- `swarmflow/evidence.py`
+- `benchmarks/**`
+- `tests/evaluation/**`
+- `pyproject.toml`
+- `requirements.in`
+- `requirements.txt`
+- `requirements-dev.in`
+- `requirements-dev.txt`
+- `.gitignore`
+- `.github/**`
+- `README.md`
+- `docs/contributions/D-evaluation.md`
+- `docs/submission/**`
+
+## Work and acceptance by task
+
+### D01 · Bootstrap collaboration
+
+- **Plan target** 3–4 Dec 2026, Sri Lanka team schedule.
+- **Depends on** Owner assignments.
+- **Work** Add project skeleton, Python 3.12 dependency inputs/locks, Ruff, pytest config, ignores, CODEOWNERS and initial CI/README. Activate required status checks once jobs have a first valid run.
+- **Relevant owned paths** `pyproject.toml`, `requirements*.in`, `requirements*.txt`, `.gitignore`, `.github/**`, `README.md`.
+- **Acceptance and handoff** A–C can create separate branches and use the same environment. Tooling PR lists exact owned paths.
+
+### D02 · Evidence and metric contracts
+
+- **Plan target** 4–5 Dec 2026, Sri Lanka team schedule.
+- **Depends on** A01.
+- **Work** Define event-field joins and explicit outputs for queue, cycle, throughput, walk, holds and statuses. Build evidence schema and test reducers with tiny hand-checked examples.
+- **Relevant owned paths** `swarmflow/metrics.py`, `swarmflow/invariants.py`, `swarmflow/evidence.py`, `tests/evaluation/**`.
+- **Acceptance and handoff** A confirms every required event exists. C knows the visible fields and undefined/failed statuses. Sample results have mechanically verified units.
+
+### D03 · Compose the CLI and service
+
+- **Plan target** 5–6 Dec 2026, Sri Lanka team schedule.
+- **Depends on** A02, A04 and B02 for real execution.
+- **Work** Implement `run_wave`, `compare_wave`, config/fixture resolution and `run`/`compare` commands. Let compare accept an explicit policy subset for early integration. Instantiate one policy per run and retain a shared workload.
+- **Relevant owned paths** `swarmflow/service.py`, `swarmflow/cli.py`, `tests/evaluation/**`.
+- **Acceptance and handoff** First real static CLI wave completes. Post a canonical trace for C and a command B can use to debug.
+
+### D04 · Reproducibility and exports
+
+- **Plan target** 6–9 Dec 2026, Sri Lanka team schedule.
+- **Depends on** D02, D03.
+- **Work** Add `replay` command, canonical hashing, in-memory ZIP export, invariants and CI fork smoke. Preserve failure records and raw evidence.
+- **Relevant owned paths** `swarmflow/evidence.py`, `swarmflow/cli.py`, `.github/workflows/**`, `tests/evaluation/**`.
+- **Acceptance and handoff** CLI repeat matches on identical inputs/build. Same hosted/local code path compares with CLI on a selected fixture. Parent issue includes the static example and current output schema.
+
+### D05 · Batch suite and freeze
+
+- **Plan target** 9–10 Dec 2026, Sri Lanka team schedule.
+- **Depends on** A07, B07, D04.
+- **Work** Define development and held-out suites, run config snapshots and one frozen release candidate. Audit scenarios, policy IDs and build metadata before batch.
+- **Relevant owned paths** `benchmarks/**`, `tests/evaluation/**`, `docs/contributions/D-evaluation.md`.
+- **Acceptance and handoff** Four scenarios, five policies and 20 held-out seeds per scenario are enumerated. Record manifest digests and release SHA. Run developmental smoke before committing to full batch.
+
+### D06 · Run and audit held-out evidence
+
+- **Plan target** 11–12 Dec 2026, Sri Lanka team schedule.
+- **Depends on** D05.
+- **Work** Run 400 planned waves, retain failures/incomplete waves, compute per-seed paired summaries and report target attainment and comparisons. Cross-check C’s display and B’s trace interpretation.
+- **Relevant owned paths** `benchmarks/**`, `docs/contributions/D-evaluation.md`, `docs/submission/**`.
+- **Acceptance and handoff** Data includes normal and stress results, coverage and invariant disposition. Report values trace to CSVs and exact run IDs.
+
+### D07 · Assemble release and report
+
+- **Plan target** 12–13 Dec 2026, Sri Lanka team schedule.
+- **Depends on** D06, A08, B08, C07.
+- **Work** Merge written contributions, maintain citations, build five-page report, short README and coherent video script. Tag the tested release revision and package evidence/README.
+- **Relevant owned paths** `README.md`, `docs/submission/**`, `docs/contributions/D-evaluation.md`.
+- **Acceptance and handoff** Each member signs off on their claims. Final report, video, evidence and hosted link point to a verified candidate and build.
+
+### D08 · Submit and verify
+
+- **Plan target** 13–14 Dec 2026, Sri Lanka team schedule.
+- **Depends on** D07, C08.
+- **Work** Assemble one Drive folder, check view access with C, confirm filenames, link, report length and video length, submit through the portal and retain the receipt.
+- **Relevant owned paths** `docs/submission/**`, `README.md`.
+- **Acceptance and handoff** A second member independently verifies access and receipt. Team can locate the exact release, report and benchmark archive.
+
+## Interview evidence
+
+Explain one paired scenario/seed comparison, the number of valid runs and observed limitations. Show the exact replay command and the matching build and evidence digests.
+
+Before rehearsal, add the relevant PR or file, acceptance result and trace ID to the corresponding task. Use the final build's actual output when giving numbers or claiming that an exception is handled.
+
+## Update log
+
+| Date | Tasks | Review summary |
+|---|---|---|

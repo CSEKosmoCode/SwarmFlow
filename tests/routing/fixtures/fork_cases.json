@@ -1,0 +1,51 @@
+{
+  "walking_speed_mm_per_s": 1000,
+  "route_segments_mm": {
+    "direct": [24000],
+    "bypass": [6000, 24000, 6000]
+  },
+  "cases": [
+    {
+      "id": "clear",
+      "expected_eta_ms": {"direct": 24000, "bypass": 36000},
+      "expected_route": "direct"
+    },
+    {
+      "id": "short-wait",
+      "direct_wait_ms": 5000,
+      "expected_eta_ms": {"direct": 29000, "bypass": 36000},
+      "expected_route": "direct"
+    },
+    {
+      "id": "tie-prefers-shorter-route",
+      "direct_wait_ms": 12000,
+      "expected_eta_ms": {"direct": 36000, "bypass": 36000},
+      "expected_route": "direct"
+    },
+    {
+      "id": "tie-keeps-permitted-bypass",
+      "direct_wait_ms": 12000,
+      "active_route": "bypass",
+      "expected_eta_ms": {"direct": 36000, "bypass": 36000},
+      "expected_route": "bypass"
+    },
+    {
+      "id": "long-wait",
+      "direct_wait_ms": 20000,
+      "expected_eta_ms": {"direct": 44000, "bypass": 36000},
+      "expected_route": "bypass"
+    },
+    {
+      "id": "direct-closed",
+      "closed_routes": ["direct"],
+      "expected_eta_ms": {"direct": null, "bypass": 36000},
+      "expected_route": "bypass"
+    },
+    {
+      "id": "both-closed",
+      "closed_routes": ["direct", "bypass"],
+      "expected_eta_ms": {"direct": null, "bypass": null},
+      "expected_route": null
+    }
+  ]
+}

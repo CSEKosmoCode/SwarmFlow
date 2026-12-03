@@ -1,0 +1,134 @@
+<!-- swarmflow-progress member=A schema=1 -->
+# SwarmFlow Member A progress tracker
+
+**Role** Simulator and warehouse domain
+**Assigned teammate** Add name and GitHub handle
+**Integration reviewer** Member B
+**Last reviewed** Unreviewed
+**Done** 0/8
+
+Deliver the synthetic zone, deterministic event clock, physical gate authority and policy-visible observations. Give B a policy context, D a measured trace and C stable IDs.
+
+**Source of scope** [Four-member implementation plan](../SwarmFlow-Round-2-Four-Member-Implementation-Plan.md), §4. Check [Round 2 implementation architecture](../SwarmFlow-Round-2-Implementation-Architecture.md) and [Technical stack and implementation guide](../SwarmFlow-Technical-Stack-and-Implementation-Guide.md) for interfaces and acceptance behaviour.
+
+**Repository path** `docs/progress/SwarmFlow-Member-A-Progress.md`
+
+## How to update
+
+Start a work session by checking this ledger and the current plan entry for your task. Finish by recording a narrow evidence link, current status, next action and any dependency or handoff. Author only your member file. If an expected dependency changed, record the risk or ask its owner for an update in your own ledger.
+
+Use one working copy. If the file is in your team's project branch, keep updates there. For work using the shared document directly, update that document in place. Initial statuses are **Not assessed** because implementation evidence has yet to be checked.
+
+| Status | When to use |
+|---|---|
+| Not assessed | No progress evidence has been reviewed |
+| Ready | Prerequisites are satisfied and work can begin |
+| In progress | There is concrete work, with implementation or checks still ongoing |
+| Blocked | A named dependency or problem prevents the next useful step |
+| Implemented | The change exists, with verification or delivery outstanding |
+| Verified | The task's acceptance checks passed, with any required handoff or delivery still open |
+| Done | Acceptance and required handoff or submission are complete and evidenced |
+
+Evidence can be a PR or commit with exact paths, a test command and result, an exported run/report identifier, or an explicitly attributed owner confirmation. A target date is a planning input. Record missing verification as a next action.
+
+## Task ledger
+
+| Task | Status | Evidence | Next action | Blocker | Handoff |
+|---|---|---|---|---|---|
+| A01 | Not assessed | — | Post the event and decision contracts for B, C and D. | — | — |
+| A02 | Not assessed | — | Build and validate the fork, then verify the full workload digest twice. | — | — |
+| A03 | Not assessed | — | Prove two opposite-direction requests cannot overlap at one gate. | — | — |
+| A04 | Not assessed | — | Finish a static full wave and give D its ordered return events. | — | — |
+| A05 | Not assessed | — | Assert suppressed outcomes stay private and check the freshness boundary with B. | — | — |
+| A06 | Not assessed | — | Demonstrate no new entry on closure, safe simulated drain and recovery after reopen. | — | — |
+| A07 | Not assessed | — | Audit route and gate tokens across policies and send fixture hashes to D. | — | — |
+| A08 | Not assessed | — | Capture a real gate or closure trace and the relevant file and event IDs. | — | — |
+
+## Owned paths
+
+- `swarmflow/__init__.py`
+- `swarmflow/domain.py`
+- `swarmflow/fixtures.py`
+- `swarmflow/simulator.py`
+- `swarmflow/gates.py`
+- `swarmflow/observations.py`
+- `fixtures/**`
+- `tests/simulator/**`
+- `docs/contributions/A-simulation.md`
+
+## Work and acceptance by task
+
+### A01 · Lock the contracts
+
+- **Plan target** 3 Dec 2026, Sri Lanka team schedule.
+- **Depends on** Agreed team roles.
+- **Work** Add domain dataclasses and protocol, units, event envelope, version fields, route/hold shape, read-only decision context and notice payloads. Publish examples for an acceptance, gate admission and closure.
+- **Relevant owned paths** `swarmflow/domain.py`, `tests/simulator/**`.
+- **Acceptance and handoff** B can construct a policy test context, D can decode the event and C can bind IDs. A owns this PR and each consumer signs off their field needs.
+
+### A02 · Build the fixtures
+
+- **Plan target** 4 Dec 2026, Sri Lanka team schedule.
+- **Depends on** A01.
+- **Work** Create `warehouse_v1.json`, `scenarios.json` and `fork_demo.json`. Validate graph direction, shared gates, target reachability and referential integrity. Generate immutable seeded workloads.
+- **Relevant owned paths** `swarmflow/fixtures.py`, `fixtures/**`, `tests/simulator/**`.
+- **Acceptance and handoff** Two generations yield the same map/workload digests. Full wave has 4 pickers, 24 orders and 72 fixed lines. B receives the fork and D receives known fixture IDs.
+
+### A03 · Implement event clock and gates
+
+- **Plan target** 5 Dec 2026, Sri Lanka team schedule.
+- **Depends on** A01.
+- **Work** Integer-time priority queue, phase ordering, physical FIFO requests, shared opposing directions, gate lifecycle and trace. Test with an injected deterministic test policy.
+- **Relevant owned paths** `swarmflow/gates.py`, `swarmflow/simulator.py`, `tests/simulator/**`.
+- **Acceptance and handoff** Two opposing requests to one narrow gate never overlap. FIFO and same-time closure/exit rules pass. Send D a minimal trace.
+
+### A04 · Finish the order loop
+
+- **Plan target** 5–6 Dec 2026, Sri Lanka team schedule.
+- **Depends on** A02, A03.
+- **Work** Dispatch, move one edge, service fixed lines, return to packing, release next work and finish or record unresolved state. Wire public decision context without exposing mutable physical objects.
+- **Relevant owned paths** `swarmflow/simulator.py`, `tests/simulator/**`.
+- **Acceptance and handoff** A real static wave completes via integration with B02 and D03. Order-line sequence, return and metrics source events are visible.
+
+### A05 · Deliver observations
+
+- **Plan target** 6 Dec 2026, Sri Lanka team schedule.
+- **Depends on** A03, A04.
+- **Work** Snapshot reports, delivery/suppression, observed passage outcomes, token coverage and age. Preserve separate authoritative closures.
+- **Relevant owned paths** `swarmflow/observations.py`, `swarmflow/simulator.py`, `tests/simulator/**`.
+- **Acceptance and handoff** A dropped update does not leak through a policy notice or trail update. B verifies the 1,499/1,500 ms boundary against the integration fixture.
+
+### A06 · Close operational exceptions
+
+- **Plan target** 7–8 Dec 2026, Sri Lanka team schedule.
+- **Depends on** A04, A05, B01.
+- **Work** Closure/reopen, capacity recheck, no-path hold, retry on reopen, queued cancellation, in-flight drain, scripted decline/timeout and repeated-junction guard. Invoke B’s lifecycle hooks in the agreed phase.
+- **Relevant owned paths** `swarmflow/gates.py`, `swarmflow/simulator.py`, `fixtures/**`, `tests/simulator/**`.
+- **Acceptance and handoff** Assert no entry into a closed segment, existing in-flight wave safely exits in simulation, decline adds no commitment or movement, and reopening allows recovery.
+
+### A07 · Audit the integrated full wave
+
+- **Plan target** 9–10 Dec 2026, Sri Lanka team schedule.
+- **Depends on** A06, B07, D04.
+- **Work** Run all scenarios, verify physical and observation invariants, validate delivered notices with B and input manifest joins with D.
+- **Relevant owned paths** `swarmflow/simulator.py`, `fixtures/**`, `tests/simulator/**`.
+- **Acceptance and handoff** Same manifest across policies. Event order and matching route/gate tokens verified. Fixture digest frozen for D05.
+
+### A08 · Evidence and interview prep
+
+- **Plan target** 11–13 Dec 2026, Sri Lanka team schedule.
+- **Depends on** A07.
+- **Work** Write `A-simulation.md`, describe what the synthetic zone abstracts, record one physical proof case and rehearse the gate/closure explanation.
+- **Relevant owned paths** `docs/contributions/A-simulation.md`.
+- **Acceptance and handoff** D has actual event sequences, file references and supported wording. A can show the frozen commit without switching branches.
+
+## Interview evidence
+
+Walk through shared opposing-direction capacity, closure/exit timing and one blocked or stale case. Use the physical event sequence as proof.
+
+Before rehearsal, add the relevant PR or file, acceptance result and trace ID to the corresponding task. Use the final build's actual output when giving numbers or claiming that an exception is handled.
+
+## Update log
+
+| Date | Tasks | Review summary |
+|---|---|---|

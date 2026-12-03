@@ -1,0 +1,14 @@
+interface:
+  display_name: SwarmFlow Implementation
+  short_description: Build a SwarmFlow task against its project contracts
+  default_prompt: Use $swarmflow-implement to implement my assigned SwarmFlow task
+    and verify its acceptance checks.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
