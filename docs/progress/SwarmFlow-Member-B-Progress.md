@@ -4,7 +4,7 @@
 **Role** Routing and ant-inspired mechanism
 **Assigned teammate** Add name and GitHub handle
 **Integration reviewer** Member A
-**Last reviewed** Unreviewed
+**Last reviewed** 10 December 2026 · B01–B02
 **Done** 0/8
 
 Deliver five isolated routing policies, observed queue estimates, versioned soft commitments and trail-weighted candidate search. Give A typed policy responses, C interpretable reasons and D policy IDs and resolved defaults.
@@ -35,8 +35,8 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 
 | Task | Status | Evidence | Next action | Blocker | Handoff |
 |---|---|---|---|---|---|
-| B01 | Not assessed | — | Create isolated policy sessions and agree test contexts with A. | — | — |
-| B02 | Not assessed | — | Run direct, bypass and disconnected fork tests and hand static policy to D. | — | — |
+| B01 | Verified | [Policy factory](../../swarmflow/policies.py) and [A01 fork contexts](../../tests/routing/conftest.py) | Review the factory with A and D. | — | [Static routing handoff](#static-routing-handoff) |
+| B02 | Verified | [Directed search](../../swarmflow/routing.py) and [static fork checks](../../tests/routing/test_fork_reference.py) | Exercise the static policy in the G1 CLI run. | A02 fork, A03–A04 simulator and D03 CLI pending in this checkout. | [Static routing handoff](#static-routing-handoff) |
 | B03 | Not assessed | — | Calculate the 44 s versus 36 s case and expose the contributing queue. | — | — |
 | B04 | Not assessed | — | Verify accepted, fulfilled, expired and cancelled slots with real move token semantics. | — | — |
 | B05 | Not assessed | — | Verify decay, slower-passage reward and repeated seeded candidate output. | — | — |
@@ -71,6 +71,13 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 - **Work** Build directed adjacency and Dijkstra with stable edge-ID ties. Support permitted routes, no-path holds and static fallback decisions.
 - **Relevant owned paths** `swarmflow/routing.py`, `swarmflow/policies.py`, `tests/routing/**`.
 - **Acceptance and handoff** Direct 24 m wins on empty fork, visible closure forces the permitted 36 m bypass, and disconnection returns hold. D receives `static` for the first full CLI check.
+
+#### Static routing handoff
+
+- **A** can inject the returned `PolicySession` and call `decide(context)` and `apply_notice(notice)`. The static policy uses `allowed_edges` for routing and emits no notice traces. The simulator handles service or return when the picker is already at its target.
+- **D** can import `AVAILABLE_POLICY_IDS` and `create_policy` from `swarmflow.policies`. Create one session per run with `create_policy(config, zone=zone)` and `RunConfig(policy_id="static", routing_seed=101)`. The public zone lets the policy identify a closure detour. Link `decision:<request_id>` within the run and use A01’s `request_id`, `order_id`, `line_index`, and move-token joins.
+- **C** can display the selected `RouteCandidate` as free-flow evidence with per-edge walking time and zero forecast wait. The candidate carries both `edge_id` and `gate_id`. Join to the simulator’s closure event for the affected edge IDs.
+- **Verification** `python -m pytest -q tests/routing` passed 21 checks on Python 3.12. The static policy takes the 24 m direct route when clear or occupied, the 36 m bypass when direct is closed, and holds when both routes are closed.
 
 ### B03 · Queue forecast and live comparator
 
@@ -130,3 +137,4 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 
 | Date | Tasks | Review summary |
 |---|---|---|
+| 10 December 2026 | B01–B02 | Python 3.12 suite passed 40 tests and skipped two pending CLI tests. Ruff passed. The `fork_demo` CLI command could not start because `swarmflow.cli` is absent. |
