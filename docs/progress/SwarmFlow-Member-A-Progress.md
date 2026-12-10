@@ -4,7 +4,7 @@
 **Role** Simulator and warehouse domain
 **Assigned teammate** Add name and GitHub handle
 **Integration reviewer** Member B
-**Last reviewed** 10 December 2026 · Local verification
+**Last reviewed** 11 December 2026 · Local verification
 **Done** 0/8
 
 Deliver the synthetic zone, deterministic event clock, physical gate authority and policy-visible observations. Give B a policy context, D a measured trace and C stable IDs.
@@ -36,7 +36,7 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 | Task | Status | Evidence | Next action | Blocker | Handoff |
 |---|---|---|---|---|---|
 | A01 | Verified | [Domain contracts](../../swarmflow/domain.py) and [contract tests](../../tests/simulator/test_domain.py) | Confirm the field names and join keys with B, C and D before merging. | Consumer review pending | [A01 handoff](#a01-handoff) |
-| A02 | Not assessed | — | Build and validate the fork, then verify the full workload digest twice. | — | — |
+| A02 | Verified | [Fixture loader](../../swarmflow/fixtures.py) and [fixture tests](../../tests/simulator/test_fixtures.py) | Use the fork and fixed workload to exercise the A03 gate and clock path. | — | [A02 handoff](#a02-handoff) |
 | A03 | Not assessed | — | Prove two opposite-direction requests cannot overlap at one gate. | — | — |
 | A04 | Not assessed | — | Finish a static full wave and give D its ordered return events. | — | — |
 | A05 | Not assessed | — | Assert suppressed outcomes stay private and check the freshness boundary with B. | — | — |
@@ -79,6 +79,20 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 - **Work** Create `warehouse_v1.json`, `scenarios.json` and `fork_demo.json`. Validate graph direction, shared gates, target reachability and referential integrity. Generate immutable seeded workloads.
 - **Relevant owned paths** `swarmflow/fixtures.py`, `fixtures/**`, `tests/simulator/**`.
 - **Acceptance and handoff** Two generations yield the same map/workload digests. Full wave has 4 pickers, 24 orders and 72 fixed lines. B receives the fork and D receives known fixture IDs.
+
+#### A02 handoff
+
+```python
+from swarmflow.fixtures import generate_workload, load_scenario
+
+zone, scenario = load_scenario("fork_demo")
+manifest = generate_workload(zone, scenario, seed=101)
+```
+
+- **A and B** can use the [four-node fork](../../fixtures/fork_demo.json). The default `clear` case is one picking order from `J` to `T` and back. `j-t` and `t-j` share `gate-direct`. The 36 m bypass can also carry the return. Pass `case_id` to select an occupied, closed, reopening, in-flight, or scripted response case.
+- **C** can render the same [warehouse map](../../fixtures/warehouse_v1.json) and fork using their stable node, edge, gate and pick-point IDs. Coordinates and lengths are in millimetres.
+- **D** can load `normal`, `peak`, `closure`, `sparse` and `fork_demo` from the [scenario catalog](../../fixtures/scenarios.json). Generate the manifest once per scenario and seed, then reuse it across policies. The manifest records the hotspot IDs, exposes the realised hot-pick proportion and carries the map and manifest digests.
+- Hash each record's canonical JSON after removing its own digest field. The map loader also accepts an exported map and verifies its embedded digest.
 
 ### A03 · Implement event clock and gates
 
@@ -139,3 +153,4 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 | Date | Tasks | Review summary |
 |---|---|---|
 | 10 December 2026 | A01 | Contract tests and Ruff passed on Python 3.12. Consumer review remains open. |
+| 11 December 2026 | A02 | Verified fixture validation, repeated digests, full workload counts and static fork routing. Consumer review remains open. |

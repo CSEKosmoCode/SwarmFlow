@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "map_id": "fork_demo",
+  "packing_node_id": "J",
+  "nodes": [
+    {"node_id": "J", "x_mm": 0, "y_mm": 0},
+    {"node_id": "EAST", "x_mm": 0, "y_mm": 6000},
+    {"node_id": "NORTH", "x_mm": 24000, "y_mm": 6000},
+    {"node_id": "T", "x_mm": 24000, "y_mm": 0}
+  ],
+  "edges": [
+    {"edge_id": "j-t", "from_node_id": "J", "to_node_id": "T", "length_mm": 24000, "gate_id": "gate-direct"},
+    {"edge_id": "t-j", "from_node_id": "T", "to_node_id": "J", "length_mm": 24000, "gate_id": "gate-direct"},
+    {"edge_id": "j-east", "from_node_id": "J", "to_node_id": "EAST", "length_mm": 6000, "gate_id": "gate-bypass-south"},
+    {"edge_id": "east-j", "from_node_id": "EAST", "to_node_id": "J", "length_mm": 6000, "gate_id": "gate-bypass-south"},
+    {"edge_id": "east-north", "from_node_id": "EAST", "to_node_id": "NORTH", "length_mm": 24000, "gate_id": "gate-bypass-middle"},
+    {"edge_id": "north-east", "from_node_id": "NORTH", "to_node_id": "EAST", "length_mm": 24000, "gate_id": "gate-bypass-middle"},
+    {"edge_id": "north-t", "from_node_id": "NORTH", "to_node_id": "T", "length_mm": 6000, "gate_id": "gate-bypass-north"},
+    {"edge_id": "t-north", "from_node_id": "T", "to_node_id": "NORTH", "length_mm": 6000, "gate_id": "gate-bypass-north"}
+  ],
+  "gates": [
+    {"gate_id": "gate-direct", "capacity": 1},
+    {"gate_id": "gate-bypass-south", "capacity": 1},
+    {"gate_id": "gate-bypass-middle", "capacity": 1},
+    {"gate_id": "gate-bypass-north", "capacity": 1}
+  ],
+  "pick_points": [
+    {"pick_point_id": "T", "node_id": "T"}
+  ],
+  "workload": {
+    "pickers": [
+      {
+        "picker_id": "P01",
+        "speed_mm_per_s": 1000
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "o-001",
+        "picker_id": "P01",
+        "release_at_ms": 0,
+        "lines": [
+          {
+            "pick_point_id": "T",
+            "service_ms": 4000
+          }
+        ]
+      }
+    ],
+    "default_case_id": "clear",
+    "cases": {
+      "clear": {},
+      "short_wait": {
+        "initial_traversals": [
+          {
+            "edge_id": "j-t",
+            "move_token": "m-scripted-direct",
+            "remaining_ms": 5000
+          }
+        ]
+      },
+      "tie": {
+        "initial_traversals": [
+          {
+            "edge_id": "j-t",
+            "move_token": "m-scripted-direct",
+            "remaining_ms": 12000
+          }
+        ]
+      },
+      "long_wait": {
+        "initial_traversals": [
+          {
+            "edge_id": "j-t",
+            "move_token": "m-scripted-direct",
+            "remaining_ms": 20000
+          }
+        ]
+      },
+      "direct_closed": {
+        "topology_changes": [
+          {
+            "t_ms": 0,
+            "action": "close",
+            "edge_ids": [
+              "j-t",
+              "t-j"
+            ]
+          }
+        ]
+      },
+      "both_closed": {
+        "topology_changes": [
+          {
+            "t_ms": 0,
+            "action": "close",
+            "edge_ids": [
+              "j-t",
+              "t-j",
+              "j-east",
+              "east-j"
+            ]
+          }
+        ]
+      },
+      "disconnected": {
+        "topology_changes": [
+          {
+            "t_ms": 0,
+            "action": "close",
+            "edge_ids": [
+              "j-t",
+              "t-j",
+              "j-east",
+              "east-j"
+            ]
+          },
+          {
+            "t_ms": 30000,
+            "action": "reopen",
+            "edge_ids": [
+              "j-t",
+              "t-j"
+            ]
+          }
+        ]
+      },
+      "in_flight": {
+        "initial_traversals": [
+          {
+            "edge_id": "j-t",
+            "move_token": "m-scripted-direct",
+            "remaining_ms": 24000
+          }
+        ],
+        "topology_changes": [
+          {
+            "t_ms": 10000,
+            "action": "close",
+            "edge_ids": [
+              "j-t",
+              "t-j"
+            ]
+          },
+          {
+            "t_ms": 30000,
+            "action": "reopen",
+            "edge_ids": [
+              "j-t",
+              "t-j"
+            ]
+          }
+        ]
+      },
+      "decline_retry": {
+        "scripted_responses": [
+          {
+            "t_ms": 0,
+            "picker_id": "P01",
+            "action": "decline",
+            "decision_ordinal": 1
+          },
+          {
+            "t_ms": 6000,
+            "picker_id": "P01",
+            "action": "retry"
+          }
+        ]
+      },
+      "timeout_retry": {
+        "scripted_responses": [
+          {
+            "t_ms": 5000,
+            "picker_id": "P01",
+            "action": "timeout",
+            "decision_ordinal": 1
+          },
+          {
+            "t_ms": 6000,
+            "picker_id": "P01",
+            "action": "retry"
+          }
+        ]
+      }
+    }
+  }
+}
