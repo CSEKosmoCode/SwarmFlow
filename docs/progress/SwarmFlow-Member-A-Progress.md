@@ -4,7 +4,7 @@
 **Role** Simulator and warehouse domain
 **Assigned teammate** Add name and GitHub handle
 **Integration reviewer** Member B
-**Last reviewed** Unreviewed
+**Last reviewed** 10 December 2026 · Local verification
 **Done** 0/8
 
 Deliver the synthetic zone, deterministic event clock, physical gate authority and policy-visible observations. Give B a policy context, D a measured trace and C stable IDs.
@@ -35,7 +35,7 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 
 | Task | Status | Evidence | Next action | Blocker | Handoff |
 |---|---|---|---|---|---|
-| A01 | Not assessed | — | Post the event and decision contracts for B, C and D. | — | — |
+| A01 | Verified | [Domain contracts](../../swarmflow/domain.py) and [contract tests](../../tests/simulator/test_domain.py) | Confirm the field names and join keys with B, C and D before merging. | Consumer review pending | [A01 handoff](#a01-handoff) |
 | A02 | Not assessed | — | Build and validate the fork, then verify the full workload digest twice. | — | — |
 | A03 | Not assessed | — | Prove two opposite-direction requests cannot overlap at one gate. | — | — |
 | A04 | Not assessed | — | Finish a static full wave and give D its ordered return events. | — | — |
@@ -65,6 +65,12 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 - **Work** Add domain dataclasses and protocol, units, event envelope, version fields, route/hold shape, read-only decision context and notice payloads. Publish examples for an acceptance, gate admission and closure.
 - **Relevant owned paths** `swarmflow/domain.py`, `tests/simulator/**`.
 - **Acceptance and handoff** B can construct a policy test context, D can decode the event and C can bind IDs. A owns this PR and each consumer signs off their field needs.
+
+#### A01 handoff
+
+- **B** can use the [fork context and policy example](../../tests/simulator/test_domain.py) to implement `PolicySession`. `DecisionContext` contains the permitted directed edges, gate specifications and the last delivered snapshot. It uses `line_index=None` on a return to packing. `RouteAccepted` keeps the move tokens in path order.
+- **C and D** can decode the [sample JSONL excerpt](../../tests/simulator/fixtures/a01-events.jsonl) and order records by `seq` within a run. At 0 ms, the acceptance and admission share `decision_id=d-001` and move token `m-001`. The admission identifies `j-t` separately from `gate-direct`. At 10,000 ms, closure revision 1 lists both directed edges on that gate. These records are contract examples.
+- **Replay** uses integer milliseconds and millimetres. `Event.to_jsonl()` writes UTF-8 with sorted keys and one final newline per record. The direct fork edge `j-t` is 24,000 mm and the bypass is 6,000 + 24,000 + 6,000 mm.
 
 ### A02 · Build the fixtures
 
@@ -132,3 +138,4 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 
 | Date | Tasks | Review summary |
 |---|---|---|
+| 10 December 2026 | A01 | Contract tests and Ruff passed on Python 3.12. Consumer review remains open. |
