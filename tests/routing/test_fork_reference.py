@@ -3,6 +3,9 @@ from pathlib import Path
 
 import pytest
 
+from swarmflow.domain import DecisionKind, DecisionReason, EstimateKind, RunConfig
+from swarmflow.policies import create_policy
+
 FORK_CASES_PATH = Path(__file__).parent / "fixtures" / "fork_cases.json"
 FORK = json.loads(FORK_CASES_PATH.read_text(encoding="utf-8"))
 
@@ -30,3 +33,64 @@ def test_fork_reference_expectations(case):
         default=None,
     )
     assert chosen_route == case["expected_route"]
+
+
+@pytest.mark.parametrize("case", FORK["cases"], ids=lambda case: case["id"])
+def test_static_fork_choices(case, fork_zone, make_fork_context):
+    closed_routes = case.get("closed_routes", [])
+    context = make_fork_context(
+        direct_wait_ms=case.get("direct_wait_ms", 0),
+        closed_routes=closed_routes,
+        active_route=case.get("active_route"),
+    )
+    policy = create_policy(
+        RunConfig(policy_id="static", routing_seed=101), zone=fork_zone
+    )
+    decision = policy.decide(context)
+
+    if "direct" in closed_routes and "bypass" in closed_routes:
+        assert decision.kind is DecisionKind.HOLD
+        assert decision.reason == DecisionReason.NO_PERMITTED_PATH
+        assert decision.first_edge_id is None
+        assert decision.candidates == ()
+        assert decision.estimate_kind is None
+        return
+
+    if "direct" in closed_routes:
+        assert decision.chosen_edge_ids == ("j-east", "east-north", "north-t")
+        assert decision.reason == DecisionReason.CLOSURE_DETOUR
+        expected_walk_ms = 36_000
+    else:
+        assert decision.chosen_edge_ids == ("j-t",)
+        assert decision.reason == DecisionReason.DIRECT_FASTEST
+        expected_walk_ms = 24_000
+
+    assert decision.kind is DecisionKind.ROUTE
+    assert decision.estimate_kind is EstimateKind.FREE_FLOW
+    assert decision.observation_age_ms == 0
+    (candidate,) = decision.candidates
+    assert candidate.edge_ids == decision.chosen_edge_ids
+    assert candidate.distance_mm == expected_walk_ms  # At 1,000 mm/s.
+    assert candidate.predicted_arrival_ms == expected_walk_ms
+    assert candidate.rank == 1
+    assert all(estimate.wait_ms == 0 for estimate in candidate.edge_estimates)
+
+
+def test_static_fork_estimates_use_absolute_times_and_physical_gate_ids(
+    fork_zone, make_fork_context
+):
+    context = make_fork_context(t_ms=11_000, closed_routes=("direct",))
+    policy = create_policy(
+        RunConfig(policy_id="static", routing_seed=101), zone=fork_zone
+    )
+    (candidate,) = policy.decide(context).candidates
+
+    assert candidate.predicted_arrival_ms == 47_000
+    assert [
+        (edge.edge_id, edge.gate_id, edge.queue_eta_ms, edge.walk_ms)
+        for edge in candidate.edge_estimates
+    ] == [
+        ("j-east", "gate-bypass-south", 11_000, 6_000),
+        ("east-north", "gate-bypass-middle", 17_000, 24_000),
+        ("north-t", "gate-bypass-north", 41_000, 6_000),
+    ]
