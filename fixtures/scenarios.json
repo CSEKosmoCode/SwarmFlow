@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "defaults": {
+    "map_file": "warehouse_v1.json",
+    "observation_schedule": {
+      "interval_ms": 1000
+    },
+    "watchdog_ms": 3600000
+  },
+  "generation_defaults": {
+    "picker_count": 4,
+    "orders_per_picker": 6,
+    "lines_per_order": 3,
+    "speed_mm_per_s": 1000,
+    "service_min_ms": 4000,
+    "service_max_ms": 10000,
+    "hot_pick_point_ids": [
+      "A2-P12",
+      "A2-P36",
+      "A3-P12",
+      "A3-P36"
+    ]
+  },
+  "scenarios": {
+    "normal": {
+      "generation": {
+        "release_interval_ms": 75000,
+        "picker_stagger_ms": 12000
+      }
+    },
+    "peak": {
+      "generation": {
+        "release_interval_ms": 65000,
+        "hot_pick_probability_percent": 60
+      }
+    },
+    "closure": {
+      "generation": {
+        "release_interval_ms": 65000,
+        "hot_pick_probability_percent": 60
+      },
+      "topology_changes": [
+        {
+          "t_ms": 90000,
+          "action": "close",
+          "edge_ids": [
+            "a2-to-a3-y36",
+            "a3-to-a2-y36"
+          ]
+        },
+        {
+          "t_ms": 150000,
+          "action": "reopen",
+          "edge_ids": [
+            "a2-to-a3-y36",
+            "a3-to-a2-y36"
+          ]
+        }
+      ]
+    },
+    "sparse": {
+      "generation": {
+        "release_interval_ms": 65000,
+        "hot_pick_probability_percent": 60
+      },
+      "observation_schedule": {
+        "suppress_every_nth": 2
+      }
+    },
+    "fork_demo": {
+      "map_file": "fork_demo.json"
+    }
+  }
+}

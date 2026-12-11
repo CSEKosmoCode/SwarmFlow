@@ -293,6 +293,9 @@ class WorkloadManifest:
     scripted_responses: tuple[ScriptedResponse, ...] = ()
     initial_traversals: tuple[InitialTraversal, ...] = ()
     schema_version: int = SCHEMA_VERSION
+    case_id: str | None = None
+    hot_pick_point_ids: tuple[str, ...] = ()
+    provenance: str = "synthetic"
 
     def __post_init__(self) -> None:
         _freeze_sequences(
@@ -302,7 +305,18 @@ class WorkloadManifest:
             "topology_changes",
             "scripted_responses",
             "initial_traversals",
+            "hot_pick_point_ids",
         )
+
+    @property
+    def hot_pick_proportion(self) -> float | None:
+        if not self.hot_pick_point_ids:
+            return None
+        lines = tuple(line for order in self.orders for line in order.lines)
+        if not lines:
+            return None
+        hot_points = set(self.hot_pick_point_ids)
+        return sum(line.pick_point_id in hot_points for line in lines) / len(lines)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
