@@ -4,7 +4,7 @@
 **Role** Evaluation and release
 **Assigned teammate** Add name and GitHub handle
 **Integration reviewer** Member C
-**Last reviewed** Unreviewed
+**Last reviewed** 11 December 2026 · Local verification
 **Done** 0/8
 
 Compose simulator and policies through the service and CLI. Own canonical outputs, KPI reduction, paired tests, CI, release facts and submission verification.
@@ -36,7 +36,7 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 | Task | Status | Evidence | Next action | Blocker | Handoff |
 |---|---|---|---|---|---|
 | D01 | Not assessed | — | Publish the owned-path scaffold and first green shared environment check. | — | — |
-| D02 | Not assessed | — | Check metric units and joins against a tiny manually audited trace. | — | — |
+| D02 | Verified | [Metric reducer](../../swarmflow/metrics.py) and [evidence checks](../../tests/evaluation/test_metrics_evidence.py) | Confirm the trace fields with A and the displayed statuses with C before the first D03 run. | Simulator trace integration pending | [D02 handoff](#d02-handoff) |
 | D03 | Not assessed | — | Export a real static wave and hand an actual sample ZIP to C. | — | — |
 | D04 | Not assessed | — | Verify the repeated-run digest and archive contents on the fixed fork. | — | — |
 | D05 | Not assessed | — | Record the frozen revision, 80 manifest digests and full planned 400-run matrix. | — | — |
@@ -81,6 +81,22 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 - **Work** Define event-field joins and explicit outputs for queue, cycle, throughput, walk, holds and statuses. Build evidence schema and test reducers with tiny hand-checked examples.
 - **Relevant owned paths** `swarmflow/metrics.py`, `swarmflow/invariants.py`, `swarmflow/evidence.py`, `tests/evaluation/**`.
 - **Acceptance and handoff** A confirms every required event exists. C knows the visible fields and undefined/failed statuses. Sample results have mechanically verified units.
+
+#### D02 handoff
+
+`evaluate_wave(zone, manifest, trace)` returns per-order summaries, wave metrics, and the invariant report. `encode_run_evidence(zone, manifest, config, trace)` returns versioned file contents for the same trace.
+
+| Event | Join fields and timing |
+| --- | --- |
+| Order release, dispatch and return | Use `order_id` and `picker_id`. The event time records each milestone. Release matches the manifest. Return follows the final pick and movement back to packing. |
+| Service start and completion | Add `line_index` and `pick_point_id` to the order fields. The interval comes from the two event timestamps and matches the fixed line duration. |
+| Gate request, queue, admission, cancellation and exit | Use the order fields plus `move_token`, `edge_id` and `gate_id`. Queue wait begins at the queued request and ends at admission or cancellation. Distance counts on exit. A scripted initial occupant exits using its manifest token, edge and gate. |
+| Closure and reopen | Use `edge_ids` and `topology_revision`. Planned controls must match the manifest at the event timestamp. |
+| Hold and termination | `HOLD_ALERT` uses the order fields and starts one hold interval. A later accepted response resumes the order. Return or termination closes any remaining hold interval. `RUN_TERMINATED` supplies the wave `status` and an optional `reason`. |
+
+C can use `valid_for_comparison` to decide whether to display KPIs. Undefined KPIs are `None` in Python and blank in CSV. An observed zero remains numeric. Failed and incomplete waves retain their status, raw trace, and measured order intervals. An invariant issue has an event sequence when it can be tied to a specific record.
+
+The [hand-checked trace](../../tests/evaluation/fixtures/d02-hand-check.jsonl) is authored test data. It measures a 75 s pick cycle, 8 s queue wait, 3 s hold, and 60 m walked. Throughput uses 77 s from first release to final return. The codec reuses the canonical event bytes and their digest. D03 connects the real simulator and D04 assembles the replay archive.
 
 ### D03 · Compose the CLI and service
 
@@ -140,3 +156,4 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 
 | Date | Tasks | Review summary |
 |---|---|---|
+| 11 December 2026 | D02 | Verified metric units, event joins, failed-wave evidence, and deterministic file contents with authored traces. A and C review remains open. |
