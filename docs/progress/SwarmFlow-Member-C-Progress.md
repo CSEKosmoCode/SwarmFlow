@@ -4,7 +4,7 @@
 **Role** Reviewer experience and hosting
 **Assigned teammate** Add name and GitHub handle
 **Integration reviewer** Member D
-**Last reviewed** Unreviewed
+**Last reviewed** 11 December 2026 · Local verification
 **Done** 0/8
 
 Connect Streamlit and Plotly to the shared real service. Give a signed-out reviewer a live run, event replay, decision explanation and exact evidence download.
@@ -35,7 +35,7 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 
 | Task | Status | Evidence | Next action | Blocker | Handoff |
 |---|---|---|---|---|---|
-| C01 | Not assessed | — | Build bounded run controls and label every synthetic preview. | — | — |
+| C01 | Verified | [Streamlit app](../../app.py) and [UI tests](../../tests/ui/test_run_setup.py) | Use the agreed fork IDs and A01 events for the C02 map and playback. | — | [C01 handoff](#c01-handoff) |
 | C02 | Not assessed | — | Render directed edges and step through two events at the same simulation time. | — | — |
 | C03 | Not assessed | — | Show candidate wait, reason and trail score with explicit unavailable states. | — | — |
 | C04 | Not assessed | — | Run the real application service and compare one canonical hash with the CLI. | — | — |
@@ -62,6 +62,12 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 - **Work** Add run form, scenario/seed/policy selection, baseline notes, failure state and empty state. Separate input form values from displayed result settings.
 - **Relevant owned paths** `app.py`, `swarmflow/ui/**`, `tests/ui/**`.
 - **Acceptance and handoff** A teammate sees the selected choices and clear synthetic data label. Preview data is confined to the development/test path.
+
+#### C01 handoff
+
+- Launch with `python -m streamlit run app.py`. The form opens on Routing fork at seed 101 with Static, Live queue-aware and SwarmFlow selected. It accepts whole-number seeds from 0 to 999,999 and offers the five scenario and policy IDs in the shared contracts.
+- The dashboard labels the data as synthetic and identifies the static baseline. Each session retains its most recent valid submission. Draft edits and invalid policy selections leave that submission intact.
+- The results view reports service availability. The C04 adapter will resolve the submitted settings through D's shared service once D03 is ready.
 
 ### C02 · Build the map and playback projection
 
@@ -129,3 +135,4 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 
 | Date | Tasks | Review summary |
 |---|---|---|
+| 11 December 2026 | C01 | Streamlit interaction tests and desktop and mobile browser smoke checks passed. Member D’s review is pending. |
