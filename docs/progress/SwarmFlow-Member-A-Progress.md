@@ -37,7 +37,7 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 |---|---|---|---|---|---|
 | A01 | Verified | [Domain contracts](../../swarmflow/domain.py) and [contract tests](../../tests/simulator/test_domain.py) | Confirm the field names and join keys with B, C and D before merging. | Consumer review pending | [A01 handoff](#a01-handoff) |
 | A02 | Verified | [Fixture loader](../../swarmflow/fixtures.py) and [fixture tests](../../tests/simulator/test_fixtures.py) | Use the fork and fixed workload to exercise the A03 gate and clock path. | — | [A02 handoff](#a02-handoff) |
-| A03 | Not assessed | — | Prove two opposite-direction requests cannot overlap at one gate. | — | — |
+| A03 | Verified | [Clock and movement tests](../../tests/simulator/test_simulator.py) and [gate trace](../../tests/simulator/fixtures/a03-gate-trace.jsonl) | Connect the order lifecycle in A04 and verify with D03. | — | [A03 handoff](#a03-handoff) |
 | A04 | Not assessed | — | Finish a static full wave and give D its ordered return events. | — | — |
 | A05 | Not assessed | — | Assert suppressed outcomes stay private and check the freshness boundary with B. | — | — |
 | A06 | Not assessed | — | Demonstrate no new entry on closure, safe simulated drain and recovery after reopen. | — | — |
@@ -102,6 +102,12 @@ manifest = generate_workload(zone, scenario, seed=101)
 - **Relevant owned paths** `swarmflow/gates.py`, `swarmflow/simulator.py`, `tests/simulator/**`.
 - **Acceptance and handoff** Two opposing requests to one narrow gate never overlap. FIFO and same-time closure/exit rules pass. Send D a minimal trace.
 
+#### A03 handoff
+
+- `EventClock` runs integer timestamps in phase order. Exits and other state transitions free slots before existing queued requests enter. Observations and ID-ordered decisions follow, then new gate requests. An accepted intent reaches the policy immediately during its decision, so a later picker at the same time can use it.
+- `MovementSimulation` executes each move through `GateNetwork`. A physical gate shares FIFO and capacity across its directed edges. Closing an edge cancels affected waiters with measured wait. An admitted traversal keeps its scheduled exit.
+- The [generated gate excerpt](../../tests/simulator/fixtures/a03-gate-trace.jsonl) captures a close and exit at 24,000 ms. P02 and P03 cancel with 23,000 ms and 22,000 ms of wait. D can join gate events by `move_token` and follow the total order by `seq`. A04 will supply dispatch, service, return and run termination.
+
 ### A04 · Finish the order loop
 
 - **Plan target** 5–6 Dec 2026, Sri Lanka team schedule.
@@ -154,3 +160,4 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 |---|---|---|
 | 10 December 2026 | A01 | Contract tests and Ruff passed on Python 3.12. Consumer review remains open. |
 | 11 December 2026 | A02 | Verified fixture validation, repeated digests, full workload counts and static fork routing. Consumer review remains open. |
+| 11 December 2026 | A03 | Verified phase ordering, FIFO, opposing capacity, closure timing and policy intent visibility. The gate excerpt is ready for consumer review. |
