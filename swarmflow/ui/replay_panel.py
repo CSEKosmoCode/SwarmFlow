@@ -4,9 +4,16 @@ from collections.abc import Sequence
 
 import streamlit as st
 
-from swarmflow.domain import Event, ZoneMap
+from swarmflow.domain import Event, ResponseAction, ZoneMap
 from swarmflow.replay import project_frame
 from swarmflow.ui.warehouse_map import build_warehouse_map, describe_picker
+
+RESPONSE_LABELS = {
+    ResponseAction.ACCEPT: "Accepted",
+    ResponseAction.DECLINE: "Declined",
+    ResponseAction.TIMEOUT: "Timed out",
+    ResponseAction.RETRY: "Retry requested",
+}
 
 
 def render_replay(
@@ -106,7 +113,7 @@ def render_replay(
         st.write(f"{picker_id} | {describe_picker(pickers[picker_id], zone)}")
     if decision is not None:
         response = (
-            f" | {decision.response.value.capitalize()}" if decision.response else ""
+            f" | {RESPONSE_LABELS[decision.response]}" if decision.response else ""
         )
         st.write(f"Decision {decision.decision_id}{response}")
         st.caption("Route | " + (" > ".join(decision.edge_ids) or "No route recorded"))
