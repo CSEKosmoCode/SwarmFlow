@@ -3,7 +3,13 @@ from pathlib import Path
 
 import pytest
 
-from swarmflow.domain import DecisionKind, DecisionReason, EstimateKind, RunConfig
+from swarmflow.domain import (
+    DecisionKind,
+    DecisionReason,
+    EstimateKind,
+    PolicyId,
+    RunConfig,
+)
 from swarmflow.policies import create_policy
 
 FORK_CASES_PATH = Path(__file__).parent / "fixtures" / "fork_cases.json"
@@ -94,3 +100,40 @@ def test_static_fork_estimates_use_absolute_times_and_physical_gate_ids(
         ("east-north", "gate-bypass-middle", 17_000, 24_000),
         ("north-t", "gate-bypass-north", 41_000, 6_000),
     ]
+
+
+@pytest.mark.parametrize("case", FORK["cases"], ids=lambda case: case["id"])
+def test_live_policy_matches_saved_fork_choices(case, fork_zone, make_fork_context):
+    context = make_fork_context(
+        direct_wait_ms=case.get("direct_wait_ms", 0),
+        closed_routes=case.get("closed_routes", ()),
+        active_route=case.get("active_route"),
+    )
+    live = create_policy(
+        RunConfig(policy_id=PolicyId.LIVE_QUEUE, routing_seed=101), zone=fork_zone
+    )
+    decision = live.decide(context)
+    expected_route = case["expected_route"]
+    if expected_route is None:
+        assert decision.kind is DecisionKind.HOLD
+        assert decision.reason == DecisionReason.NO_PERMITTED_PATH
+        return
+
+    routes = {"direct": ("j-t",), "bypass": ("j-east", "east-north", "north-t")}
+    expected_etas = {
+        edges: case["expected_eta_ms"][route] for route, edges in routes.items()
+    }
+    assert decision.chosen_edge_ids == routes[expected_route]
+    assert decision.estimate_kind is EstimateKind.LIVE_ETA
+    for candidate in decision.candidates:
+        assert candidate.predicted_arrival_ms == expected_etas[candidate.edge_ids]
+    if case["id"] == "long-wait":
+        bypass, direct = decision.candidates
+        assert (bypass.predicted_arrival_ms, direct.predicted_arrival_ms) == (
+            36_000,
+            44_000,
+        )
+        assert direct.edge_estimates[0].wait_ms == 20_000
+        assert decision.reason == DecisionReason.VISIBLE_QUEUE_DETOUR
+    if case["id"] == "tie-keeps-permitted-bypass":
+        assert decision.reason == DecisionReason.KEPT_ROUTE_ON_TIE
