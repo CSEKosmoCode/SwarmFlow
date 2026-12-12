@@ -1,10 +1,16 @@
 """Run setup and submission state for the reviewer dashboard."""
 
 from dataclasses import dataclass
+from platform import python_implementation, python_version
 
 import streamlit as st
 
-from swarmflow.domain import PolicyId, ScenarioId
+from swarmflow.domain import PolicyId, RunConfig, ScenarioId
+from swarmflow.evidence import build_evidence_zip
+from swarmflow.fixtures import generate_workload, load_scenario
+from swarmflow.policies import AVAILABLE_POLICY_IDS
+from swarmflow.service import SimulatorUnavailable, compare_wave, run_wave
+from swarmflow.ui.results import render_results
 
 SCENARIO_LABELS = {
     ScenarioId.FORK_DEMO: "Routing fork",
@@ -33,6 +39,9 @@ class RunSettings:
 
 
 def render_run_form() -> RunSettings | None:
+    available = tuple(
+        policy for policy in POLICY_LABELS if policy in AVAILABLE_POLICY_IDS
+    )
     with st.form("run_setup"):
         st.subheader("Run setup", anchor=False)
         scenario_column, seed_column = st.columns([2, 1])
@@ -55,8 +64,8 @@ def render_run_form() -> RunSettings | None:
         )
         policy_ids = st.multiselect(
             "Routing policies",
-            options=tuple(POLICY_LABELS),
-            default=DEFAULT_POLICIES,
+            options=available,
+            default=tuple(policy for policy in DEFAULT_POLICIES if policy in available),
             format_func=POLICY_LABELS.__getitem__,
             key="policies_input",
         )
@@ -83,23 +92,57 @@ def render_run_form() -> RunSettings | None:
 
 
 def submit_run(settings: RunSettings) -> None:
-    # Keep submitted settings separate from the widgets so reruns preserve them.
     st.session_state.submitted_settings = settings
-    st.session_state.run_error = (
-        "Simulation service unavailable. Your settings are saved for this session."
-    )
+    try:
+        with st.spinner("Simulating the warehouse wave…"):
+            zone, scenario = load_scenario(settings.scenario_id)
+            manifest = generate_workload(zone, scenario, settings.workload_seed)
+            runtime = {
+                "python": python_version(),
+                "implementation": python_implementation(),
+            }
+            configs = tuple(
+                RunConfig(
+                    policy_id=policy_id,
+                    routing_seed=settings.workload_seed,
+                    runtime_versions=runtime,
+                )
+                for policy_id in settings.policy_ids
+            )
+            result = (
+                run_wave(zone, manifest, configs[0])
+                if len(configs) == 1
+                else compare_wave(zone, manifest, configs)
+            )
+            archive = build_evidence_zip(result)
+    except SimulatorUnavailable:
+        st.session_state.run_error = "Simulation service unavailable. This build needs the A04 order loop to run a wave."
+        return
+    except (ValueError, OSError) as error:
+        st.session_state.run_error = str(error)
+        return
+
+    # Set the result and download together, then clear the previous result's controls.
+    st.session_state.run_output = (result, archive)
+    st.session_state.run_error = None
+    for key in tuple(st.session_state):
+        if key == "result_policy" or key.startswith("result_replay_"):
+            del st.session_state[key]
 
 
 def render_run_status() -> None:
     st.subheader("Results", anchor=False)
     error = st.session_state.get("run_error")
     settings = st.session_state.get("submitted_settings")
+    output = st.session_state.get("run_output")
     if error:
         st.error(error)
-    else:
-        st.info("Results will appear here once the simulation service is connected.")
-
-    if settings is not None:
+    if output is not None:
+        result, archive = output
+        render_results(
+            result, archive, SCENARIO_LABELS[result.manifest.scenario_id], POLICY_LABELS
+        )
+    elif settings is not None:
         st.markdown("**Last submitted settings**")
         st.write(
             f"{SCENARIO_LABELS[settings.scenario_id]} · Seed {settings.workload_seed}"
@@ -107,6 +150,8 @@ def render_run_status() -> None:
         st.caption(
             ", ".join(POLICY_LABELS[policy_id] for policy_id in settings.policy_ids)
         )
+    elif not error:
+        st.info("Results will appear here after you run a scenario.")
 
 
 def render_dashboard() -> None:
