@@ -154,5 +154,5 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 | Date | Tasks | Review summary |
 |---|---|---|
 | 11 December 2026 | C01 | Streamlit interaction tests and desktop and mobile browser smoke checks passed. Member D’s review is pending. |
-| 13 December 2026 | C02–C05 | Carried forward the team’s map and replay work. Added the inspector, service connection and evidence download. Fixture tests verify event boundaries, per-policy replay positions and archive identity. Real engine parity awaits A04. |
 | 12 December 2026 | C02 | Replay and map acceptance passed. Ruff passed. The full suite passed with original Git line endings (89 passed, 2 D03 CLI skips). The Windows checkout converts A01's byte-checked fixture to CRLF. Member D's review is pending. |
+| 13 December 2026 | C02–C05 | Carried forward the team’s map and replay work. Added the inspector, service connection and evidence download. Fixture tests verify event boundaries, per-policy replay positions and archive identity. Real engine parity awaits A04. |
