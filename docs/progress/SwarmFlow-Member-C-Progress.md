@@ -4,7 +4,7 @@
 **Role** Reviewer experience and hosting
 **Assigned teammate** Add name and GitHub handle
 **Integration reviewer** Member D
-**Last reviewed** 11 December 2026 · Local verification
+**Last reviewed** 12 December 2026 · Local verification
 **Done** 0/8
 
 Connect Streamlit and Plotly to the shared real service. Give a signed-out reviewer a live run, event replay, decision explanation and exact evidence download.
@@ -36,7 +36,7 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 | Task | Status | Evidence | Next action | Blocker | Handoff |
 |---|---|---|---|---|---|
 | C01 | Verified | [Streamlit app](../../app.py) and [UI tests](../../tests/ui/test_run_setup.py) | Use the agreed fork IDs and A01 events for the C02 map and playback. | — | [C01 handoff](#c01-handoff) |
-| C02 | Not assessed | — | Render directed edges and step through two events at the same simulation time. | — | — |
+| C02 | Verified | [Replay projection](../../swarmflow/replay.py) and [UI tests](../../tests/ui/test_replay.py) | Use the selected decision ID to connect candidate evidence in C03. | — | [C02 handoff](#c02-handoff) |
 | C03 | Not assessed | — | Show candidate wait, reason and trail score with explicit unavailable states. | — | — |
 | C04 | Not assessed | — | Run the real application service and compare one canonical hash with the CLI. | — | — |
 | C05 | Not assessed | — | Verify the UI ZIP contains the exact manifest, map and resolved configuration. | — | — |
@@ -76,6 +76,12 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 - **Work** Use Plotly line edges, selectable markers and a simple picker/decision selector. Render directions, shared gates, closure, path and target. Implement frame reconstruction by event `seq`.
 - **Relevant owned paths** `swarmflow/replay.py`, `swarmflow/ui/**`, `tests/ui/**`.
 - **Acceptance and handoff** Step through a labelled test timeline with two equal timestamps. Verify map scale, keyboard-readable selection and explicit closure state.
+
+#### C02 handoff
+
+- Launch the [synthetic fork preview](../../tests/ui/replay_preview.py) with `python -m streamlit run tests/ui/replay_preview.py`. Event #12 accepts the route and event #15 admits the picker to the gate. Both occur at 0 ms. Event #16 marks both directed edges on the shared gate closed while the admitted picker is still traversing.
+- The [replay panel](../../swarmflow/ui/replay_panel.py) accepts a map and an ordered event sequence. C04 can pass the service result's map and events with a run-specific widget key.
+- Verified forward and backward playback, keyboard selection, picker marker selection, equal map scale, and the closure label in Chrome. The preview also fit a 390 px viewport.
 
 ### C03 · Build decision and trail panels
 
@@ -136,3 +142,4 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 | Date | Tasks | Review summary |
 |---|---|---|
 | 11 December 2026 | C01 | Streamlit interaction tests and desktop and mobile browser smoke checks passed. Member D’s review is pending. |
+| 12 December 2026 | C02 | Replay and map acceptance passed. Ruff passed. The full suite passed with original Git line endings (89 passed, 2 D03 CLI skips). The Windows checkout converts A01's byte-checked fixture to CRLF. Member D's review is pending. |
