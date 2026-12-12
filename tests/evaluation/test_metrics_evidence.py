@@ -3,7 +3,6 @@ import json
 from dataclasses import replace
 from hashlib import sha256
 from io import StringIO
-from pathlib import Path
 
 import pytest
 
@@ -19,34 +18,6 @@ from swarmflow.domain import (
 from swarmflow.evidence import encode_run_evidence
 from swarmflow.fixtures import generate_workload, load_scenario, load_zone_map
 from swarmflow.metrics import evaluate_wave
-
-
-@pytest.fixture
-def hand_check():
-    """Authored trace with a closed direct gate, a cancelled wait and a bypass."""
-    path = Path(__file__).parent / "fixtures" / "d02-hand-check.jsonl"
-    events = tuple(Event(**json.loads(line)) for line in path.read_bytes().splitlines())
-    trace = WaveTrace(
-        run_id=events[0].run_id, status=RunStatus.COMPLETED, events=events
-    )
-    zone, scenario = load_scenario("fork_demo", case_id="in_flight")
-    changes = (
-        TopologyChange(
-            t_ms=10_000,
-            action=TopologyAction.CLOSE,
-            edge_ids=("east-j", "j-east", "j-t", "t-j"),
-        ),
-        TopologyChange(
-            t_ms=13_000, action=TopologyAction.REOPEN, edge_ids=("east-j", "j-east")
-        ),
-        TopologyChange(
-            t_ms=30_000, action=TopologyAction.REOPEN, edge_ids=("j-t", "t-j")
-        ),
-    )
-    manifest = generate_workload(
-        zone, replace(scenario, topology_changes=changes), seed=101
-    )
-    return zone, manifest, trace
 
 
 def test_completed_wave_kpis_match_hand_calculation(hand_check):

@@ -21,7 +21,25 @@ python -m ruff check .
 python -m pytest
 ```
 
-[GitHub Actions](.github/workflows/ci.yml) runs the same checks on pull requests and pushes to `main`. The reference fork cases run now. The CLI acceptance cases start running when the CLI module lands.
+[GitHub Actions](.github/workflows/ci.yml) runs the same checks on pull requests and pushes to `main`. The full-wave CLI acceptance cases activate when Member A's A04 simulator entry point lands.
+
+## Run and reproduce a wave
+
+The CLI calls the shared service for dashboard integration. Live execution requires A04. The current policy registry offers `static`.
+
+```bash
+python -m swarmflow.cli run --scenario fork_demo --seed 101 --policy static --out runs/fork-101
+python -m swarmflow.cli compare --scenario peak --seed 101 --policies static --out runs/peak-101
+python -m swarmflow.cli replay \
+  --map runs/fork-101/zone_map.json \
+  --manifest runs/fork-101/manifest.json \
+  --config runs/fork-101/config.json \
+  --out runs/fork-101-replayed
+```
+
+Each command writes to a fresh directory. A comparison writes one folder per selected policy and a shared `metrics.csv`. Use the same build and runtime for replay. Pass the original `events_sha256` from `run_metadata.json` as `--expect-events-sha256` to check that the event log reproduced.
+
+An incomplete or failed wave, an invariant violation, or a replay digest mismatch returns exit code `1` and retains the evidence. An input, simulator availability, or output error returns exit code `2`.
 
 ## Member progress
 
