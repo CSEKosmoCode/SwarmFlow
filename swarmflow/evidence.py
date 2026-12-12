@@ -1,23 +1,39 @@
-"""Encode a run's inputs, canonical trace and evaluated output files."""
+"""Export run evidence and reload the inputs needed to reproduce it."""
 
 import csv
+import json
 from collections.abc import Iterable
 from dataclasses import asdict, fields
 from hashlib import sha256
-from io import StringIO
+from io import BytesIO, StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Final
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from swarmflow.domain import (
+    SCHEMA_VERSION,
     EventType,
+    InitialTraversal,
     JsonValue,
+    ObservationSchedule,
+    OrderLine,
+    OrderSpec,
+    PickerSpec,
+    ResponseAction,
     RunConfig,
+    ScriptedResponse,
+    TopologyAction,
+    TopologyChange,
     WaveTrace,
     WorkloadManifest,
     ZoneMap,
     canonical_json_bytes,
 )
+from swarmflow.fixtures import FixtureError, JsonObject, load_zone_map
 from swarmflow.invariants import OrderSummary
-from swarmflow.metrics import evaluate_wave
+from swarmflow.metrics import WaveEvaluation, evaluate_wave
+from swarmflow.service import PairedResult, RunResult
 
 EVIDENCE_SCHEMA_VERSION: Final = 1
 
@@ -47,7 +63,18 @@ def encode_run_evidence(
     zone: ZoneMap, manifest: WorkloadManifest, config: RunConfig, trace: WaveTrace
 ) -> dict[str, bytes]:
     """Return deterministic versioned files for one run, including failed runs."""
-    evaluation = evaluate_wave(zone, manifest, trace)
+    return _encode_evaluation(
+        zone, manifest, config, trace, evaluate_wave(zone, manifest, trace)
+    )
+
+
+def _encode_evaluation(
+    zone: ZoneMap,
+    manifest: WorkloadManifest,
+    config: RunConfig,
+    trace: WaveTrace,
+    evaluation: WaveEvaluation,
+) -> dict[str, bytes]:
     event_log = b"".join(event.to_jsonl() for event in trace.events)
     decisions = b"".join(
         event.to_jsonl()
@@ -102,3 +129,138 @@ def encode_run_evidence(
         "invariants.json": canonical_json_bytes(report) + b"\n",
         "run_metadata.json": canonical_json_bytes(metadata) + b"\n",
     }
+
+
+def evidence_files(result: RunResult | PairedResult) -> dict[str, bytes]:
+    """Return the same file contents for directory and ZIP exports."""
+    if isinstance(result, RunResult):
+        return _encode_evaluation(
+            result.zone, result.manifest, result.config, result.trace, result.evaluation
+        )
+
+    files: dict[str, bytes] = {}
+    metric_rows: list[bytes] = []
+    for run in result.runs:
+        members = evidence_files(run)
+        header, _, rows = members["metrics.csv"].partition(b"\n")
+        if not metric_rows:
+            files["manifest.json"] = members["manifest.json"]
+            files["zone_map.json"] = members["zone_map.json"]
+            metric_rows.append(header + b"\n")
+        metric_rows.append(rows)
+        files.update(
+            {f"{run.config.policy_id}/{name}": data for name, data in members.items()}
+        )
+    files["metrics.csv"] = b"".join(metric_rows)
+    return files
+
+
+def write_evidence(result: RunResult | PairedResult, destination: Path) -> None:
+    """Publish complete evidence to a fresh directory after all files are written."""
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError(f"Evidence directory already exists: {destination}")
+    files = evidence_files(result)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(
+        prefix=".swarmflow-evidence-", dir=destination.parent
+    ) as scratch:
+        staging = Path(scratch)
+        for name, contents in files.items():
+            path = staging / name
+            if not path.is_relative_to(staging) or ".." in Path(name).parts:
+                raise ValueError(f"Invalid evidence file name: {name!r}")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(contents)
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError(f"Evidence directory already exists: {destination}")
+        staging.rename(destination)
+
+
+def build_evidence_zip(result: RunResult | PairedResult) -> bytes:
+    """Build a ZIP for the dashboard with the same evidence bytes as the CLI."""
+    target = BytesIO()
+    with ZipFile(target, "w") as archive:
+        for name, contents in sorted(evidence_files(result).items()):
+            # ZipInfo has a fixed timestamp so packaging time stays out of the archive.
+            archive.writestr(ZipInfo(name), contents, compress_type=ZIP_DEFLATED)
+    return target.getvalue()
+
+
+def _read_json_record(
+    path: Path, *, schema_version: int = SCHEMA_VERSION
+) -> JsonObject:
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise FixtureError(f"Could not read evidence input {path}: {error}") from error
+    if not isinstance(record, dict):
+        raise FixtureError(f"Evidence input {path} must contain a JSON object.")
+    version = record.get("schema_version")
+    if type(version) is not int or version != schema_version:
+        raise ValueError(f"Unsupported schema version in {path}.")
+    return record
+
+
+def _load_manifest(path: Path) -> WorkloadManifest:
+    record = _read_json_record(path)
+    digest = record.pop("manifest_digest", None)
+    if digest != sha256(canonical_json_bytes(record)).hexdigest():
+        raise ValueError(f"Manifest digest does not match {path}.")
+    try:
+        record["pickers"] = tuple(PickerSpec(**picker) for picker in record["pickers"])
+        record["orders"] = tuple(
+            OrderSpec(
+                **(
+                    order
+                    | {"lines": tuple(OrderLine(**line) for line in order["lines"])}
+                )
+            )
+            for order in record["orders"]
+        )
+        record["observation_schedule"] = ObservationSchedule(
+            **record["observation_schedule"]
+        )
+        record["topology_changes"] = tuple(
+            TopologyChange(**(item | {"action": TopologyAction(item["action"])}))
+            for item in record.get("topology_changes", ())
+        )
+        record["scripted_responses"] = tuple(
+            ScriptedResponse(**(item | {"action": ResponseAction(item["action"])}))
+            for item in record.get("scripted_responses", ())
+        )
+        record["initial_traversals"] = tuple(
+            InitialTraversal(**item) for item in record.get("initial_traversals", ())
+        )
+        return WorkloadManifest(manifest_digest=digest, **record)
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"Invalid workload manifest {path}: {error}") from error
+
+
+def load_replay_inputs(
+    map_path: Path, manifest_path: Path, config_path: Path
+) -> tuple[ZoneMap, WorkloadManifest, RunConfig]:
+    """Load the exported workload exactly, without generating from its seed."""
+    zone = load_zone_map(map_path)
+    manifest = _load_manifest(manifest_path)
+    if manifest.map_digest != zone.graph_digest:
+        raise ValueError("The saved manifest belongs to a different map.")
+    try:
+        config = RunConfig(**_read_json_record(config_path))
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"Invalid run configuration {config_path}: {error}") from error
+    metadata_path = config_path.with_name("run_metadata.json")
+    if metadata_path.exists():
+        metadata = _read_json_record(
+            metadata_path, schema_version=EVIDENCE_SCHEMA_VERSION
+        )
+        inputs = {
+            "map_digest": zone.graph_digest,
+            "manifest_digest": manifest.manifest_digest,
+            "config_digest": sha256(
+                canonical_json_bytes(_config_record(config))
+            ).hexdigest(),
+        }
+        for name, digest in inputs.items():
+            if metadata.get(name) != digest:
+                raise ValueError(f"The saved {name} does not match {metadata_path}.")
+    return zone, manifest, config

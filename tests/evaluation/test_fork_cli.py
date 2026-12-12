@@ -7,28 +7,22 @@ from pathlib import Path
 
 import pytest
 
+from swarmflow import simulator
+
 ROOT = Path(__file__).resolve().parents[2]
 pytestmark = pytest.mark.skipif(
-    not (ROOT / "swarmflow" / "cli.py").is_file(),
-    reason="D03 adds the CLI for the real static fork run",
+    not callable(getattr(simulator, "simulate_wave", None)),
+    reason="A04 supplies the full-wave simulator for the real fork run",
 )
 
 
-def run_static_fork(output_path: Path) -> None:
+def run_cli(*args: str) -> None:
     result = subprocess.run(
         [
             sys.executable,
             "-m",
             "swarmflow.cli",
-            "run",
-            "--scenario",
-            "fork_demo",
-            "--seed",
-            "101",
-            "--policy",
-            "static",
-            "--out",
-            str(output_path),
+            *args,
         ],
         cwd=ROOT,
         capture_output=True,
@@ -39,6 +33,20 @@ def run_static_fork(output_path: Path) -> None:
     assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
 
 
+def run_static_fork(output_path: Path) -> None:
+    run_cli(
+        "run",
+        "--scenario",
+        "fork_demo",
+        "--seed",
+        "101",
+        "--policy",
+        "static",
+        "--out",
+        str(output_path),
+    )
+
+
 def test_static_fork_completes_an_order_and_exports_a_decision(tmp_path):
     output_path = tmp_path / "fork"
     run_static_fork(output_path)
@@ -46,6 +54,7 @@ def test_static_fork_completes_an_order_and_exports_a_decision(tmp_path):
     with (output_path / "orders.csv").open(encoding="utf-8", newline="") as handle:
         orders = list(csv.DictReader(handle))
     assert any(row.get("status", "").lower() == "completed" for row in orders)
+    assert json.loads((output_path / "invariants.json").read_bytes())["passed"]
 
     events_path = output_path / "events.jsonl"
     event_lines = events_path.read_text(encoding="utf-8").splitlines()
@@ -62,7 +71,9 @@ def test_static_fork_completes_an_order_and_exports_a_decision(tmp_path):
     assert timestamps == sorted(timestamps)
 
 
-def test_repeated_static_fork_has_the_same_canonical_event_digest(tmp_path):
+def test_repeated_and_replayed_static_fork_have_the_same_canonical_event_digest(
+    tmp_path,
+):
     first = tmp_path / "first"
     second = tmp_path / "second"
     run_static_fork(first)
@@ -74,3 +85,23 @@ def test_repeated_static_fork_has_the_same_canonical_event_digest(tmp_path):
     first_digest = hashlib.sha256(first_events).hexdigest()
     second_digest = hashlib.sha256(second_events).hexdigest()
     assert first_digest == second_digest
+    assert (
+        json.loads((first / "run_metadata.json").read_bytes())["events_sha256"]
+        == first_digest
+    )
+
+    replay = tmp_path / "replay"
+    run_cli(
+        "replay",
+        "--map",
+        str(first / "zone_map.json"),
+        "--manifest",
+        str(first / "manifest.json"),
+        "--config",
+        str(first / "config.json"),
+        "--expect-events-sha256",
+        first_digest,
+        "--out",
+        str(replay),
+    )
+    assert (replay / "events.jsonl").read_bytes() == first_events
