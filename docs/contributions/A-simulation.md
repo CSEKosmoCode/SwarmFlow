@@ -1,0 +1,36 @@
+# Simulator audit and demonstration
+
+SwarmFlow uses an immutable synthetic workload and a deterministic clock. Every policy sees the same assigned picker, released orders, fixed pick lines and service times for a given manifest. Each lane uses directed edges and a physical gate with shared capacity. The engine executes one edge at a time, measures queue wait and distance from movement events, and completes an order when the picker returns to packing.
+
+## Reproduce the closure case
+
+```bash
+python -m swarmflow.cli run --scenario fork_demo --case in_flight --seed 101 \
+  --policy static --out runs/a06-in-flight-101
+```
+
+The development run `wave-fe64cda2b55b93def6ce` completed one order with zero invariant issues. Its canonical event SHA-256 is `372e4d382e5b537fe808da6d866dc27ba714e087069ed900b86b2f1a5a05f8cf`.
+
+| Event | Time | What happened |
+| --- | ---: | --- |
+| #18 `CLOSURE` | 10 s | Both directions of the direct aisle closed. |
+| #19 `GATE_CANCEL` | 10 s | P01's queued request ended with 10 s of measured wait. The next decision could use the bypass. |
+| #46 `GATE_EXIT` | 24 s | The scripted trolley already occupying the gate completed its simulated movement. |
+| #53 `REOPEN` | 30 s | The direct aisle was available for later decisions. |
+| #115 `ORDER_RETURN` | 74 s | The picker had completed its assigned line and returned to packing. |
+
+The deployed workplace would need its own closure and evacuation procedures. The simulation assumes an already admitted trolley can finish its movement.
+
+## Development audit
+
+Seed 101 was run twice with every registered policy in each of Normal, Peak, Closure, Sparse and the default Routing fork. All 25 case-policy combinations completed with passing physical invariants and matching event bytes on repeat. Each policy set used one shared manifest, and delivered passages joined to their real gate exits. The live queue policy also used the bypass with a snapshot aged 1,499 ms and switched to static guidance at 1,500 ms in a controlled fork.
+
+| Scenario | Workload SHA-256 |
+| --- | --- |
+| Normal | `01f6098b38e4b322b4d3fb2997e5c0c893b2dc9102f042046dd33e177dcd4a2d` |
+| Peak | `fed5f5a47e2bf2e344e3b8ede1a48ddcefd8eb13006200a3a21b43ca48849122` |
+| Closure | `3f3d9bf4710f1f642ce12d59690f4a3b136467204f81dd3c7ddeb0fe2bf1153f` |
+| Sparse | `bce0e477ee2d44e1a740e1620070979c413151489b8b20510fe1dcacc7a36f08` |
+| Routing fork | `707ad729a7d702397841c4808bd4e9f1846a81c3d7b4845f5ff8cb45bda2b6d6` |
+
+Use the audit to explain engine behavior. The held-out comparison and release freeze are separate deliverables. D03 needs to pass the workload digest to the policy factory to use the same workload-specific sampling keys as this audit.

@@ -6,7 +6,10 @@ from enum import StrEnum
 
 from swarmflow.domain import (
     DirectedEdge,
+    GateObservation,
     InitialTraversal,
+    ObservedSlot,
+    ObservedWaiter,
     TopologyAction,
     TopologyChange,
     ZoneMap,
@@ -20,6 +23,7 @@ class GateRejection(StrEnum):
     EDGE_CLOSED = "EDGE_CLOSED"
     FUTURE_TOPOLOGY = "FUTURE_TOPOLOGY"
     PICKER_BUSY = "PICKER_BUSY"
+    WATCHDOG = "WATCHDOG"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -34,6 +38,7 @@ class GateRequest:
     decision_id: str | None = None
     route_version: int = 1
     topology_revision: int = 0
+    target_id: str | None = None
 
     def __post_init__(self) -> None:
         if type(self.speed_mm_per_s) is not int or self.speed_mm_per_s <= 0:
@@ -107,6 +112,43 @@ class GateNetwork:
             edge
             for edge in self._edges.values()
             if edge.edge_id not in self._closed_edges
+        )
+
+    @property
+    def last_exit_ms(self) -> int | None:
+        return max(
+            (traversal.exit_ms for traversal in self._active.values()), default=None
+        )
+
+    def observe(self) -> tuple[GateObservation, ...]:
+        """Copy only the gate information permitted in a public snapshot."""
+        occupied: dict[str, list[ObservedSlot]] = {}
+        for traversal in self._active.values():
+            occupied.setdefault(traversal.edge.gate_id, []).append(
+                ObservedSlot(
+                    move_token=traversal.move_token,
+                    estimated_finish_ms=traversal.exit_ms,
+                )
+            )
+        return tuple(
+            GateObservation(
+                gate_id=gate_id,
+                active_slots=tuple(
+                    sorted(occupied.get(gate_id, ()), key=lambda slot: slot.move_token)
+                ),
+                waiters=tuple(
+                    ObservedWaiter(
+                        edge_id=arrival.request.edge_id,
+                        move_token=arrival.request.move_token,
+                        nominal_traversal_ms=traversal_time_ms(
+                            self._edges[arrival.request.edge_id].length_mm,
+                            arrival.request.speed_mm_per_s,
+                        ),
+                    )
+                    for arrival in gate.waiting
+                ),
+            )
+            for gate_id, gate in self._gates.items()
         )
 
     def apply_topology(self, change: TopologyChange) -> int:
@@ -201,6 +243,17 @@ class GateNetwork:
             ):
                 outcomes.append(self._admit(gate, gate.waiting.popleft(), t_ms))
         return tuple(outcomes)
+
+    def cancel_waiting(self, *, t_ms: int) -> tuple[GateCancelled, ...]:
+        """Close the remaining queue intervals at the wave's cutoff."""
+        self._advance(t_ms)
+        cancellations = []
+        for gate in self._gates.values():
+            while gate.waiting:
+                arrival = gate.waiting.popleft()
+                self._busy_pickers.remove(arrival.request.picker_id)
+                cancellations.append(GateCancelled(arrival, GateRejection.WATCHDOG))
+        return tuple(cancellations)
 
     def _admit(self, gate: _Gate, arrival: GateArrival, t_ms: int) -> GateTraversal:
         edge = arrival.edge
