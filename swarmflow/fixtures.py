@@ -413,7 +413,11 @@ def _generate_orders(
     return ScriptedWorkload(pickers=pickers, orders=tuple(orders))
 
 
-def _validate_workload(zone: ZoneMap, manifest: WorkloadManifest) -> None:
+def validate_workload(zone: ZoneMap, manifest: WorkloadManifest) -> None:
+    """Apply the same semantic checks to generated and replayed inputs."""
+    if manifest.map_digest != zone.graph_digest:
+        raise FixtureError("The workload manifest belongs to a different zone map.")
+    _require_int(manifest.workload_seed, "workload_seed", 0)
     _require_int(manifest.watchdog_ms, "watchdog_ms", 1)
     schedule = manifest.observation_schedule
     _require_int(schedule.interval_ms, "observation interval_ms", 1)
@@ -421,6 +425,8 @@ def _validate_workload(zone: ZoneMap, manifest: WorkloadManifest) -> None:
         _require_int(schedule.suppress_every_nth, "suppress_every_nth", 1)
 
     points = {point.pick_point_id for point in zone.pick_points}
+    if not _unique_ids(manifest.hot_pick_point_ids, "hot pick ID") <= points:
+        raise FixtureError("The hotspot refers to an unknown pick point")
     picker_ids = _unique_ids(
         (picker.picker_id for picker in manifest.pickers), "picker ID"
     )
@@ -520,7 +526,7 @@ def generate_workload(
         case_id=scenario.case_id,
         hot_pick_point_ids=hot_ids,
     )
-    _validate_workload(zone, manifest)
+    validate_workload(zone, manifest)
     manifest = replace(
         manifest,
         pickers=tuple(sorted(manifest.pickers, key=lambda picker: picker.picker_id)),

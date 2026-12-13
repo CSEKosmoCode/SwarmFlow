@@ -33,4 +33,6 @@ Seed 101 was run twice with every registered policy in each of Normal, Peak, Clo
 | Sparse | `bce0e477ee2d44e1a740e1620070979c413151489b8b20510fe1dcacc7a36f08` |
 | Routing fork | `707ad729a7d702397841c4808bd4e9f1846a81c3d7b4845f5ff8cb45bda2b6d6` |
 
-Use the audit to explain engine behavior. The held-out comparison and release freeze are separate deliverables. D03 needs to pass the workload digest to the policy factory to use the same workload-specific sampling keys as this audit.
+The [service](../../swarmflow/service.py) now forwards the workload digest to the policy factory. The [trace audit](../../swarmflow/invariants.py) checks logged queue waits against request times, joins delivered passages to gate exits in that heartbeat interval and rejects repeated completion IDs and unsupported trail updates. Suppression discards the interval. The [negative tests](../../tests/evaluation/test_search_audit.py) deliberately corrupt these joins.
+
+The simulator and replay loader use the same workload checks. An invalid observation interval fails before scheduling a heartbeat, even if the manifest digest matches. The engine reuses immutable idle-gate observations and the exporter encodes each event once. On one local five-policy peak comparison with seed 101, wall time was 15.43 s before these optimizations and 11.00 s afterward with identical event bytes. A subsequent run including the new sampling fields took 9.95 s. These single observations include exports and depend on machine load.

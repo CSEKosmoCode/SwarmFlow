@@ -52,9 +52,13 @@ class Workload:
         }
 
 
-def prepare_suite(suite: Suite, revision: str | None) -> list[Workload]:
+def prepare_suite(
+    suite: Suite, revision: str | None, *, commitment_horizon_ms: int | None = None
+) -> list[Workload]:
     if not set(POLICIES).issubset(AVAILABLE_POLICY_IDS):
         raise ValueError("The benchmark requires all five routing policies.")
+    if commitment_horizon_ms is not None and suite != Suite.DEVELOPMENT:
+        raise ValueError("Only development runs can override the commitment horizon.")
 
     workloads = []
     for scenario_id in SCENARIOS:
@@ -69,8 +73,17 @@ def prepare_suite(suite: Suite, revision: str | None) -> list[Workload]:
                 raise ValueError(f"Unexpected workload for {scenario_id}/{seed}.")
             configs = []
             for policy in POLICIES:
+                parameters = {}
+                if commitment_horizon_ms is not None and policy in (
+                    PolicyId.SWARM,
+                    PolicyId.SWARM_NO_TRAIL,
+                ):
+                    parameters["commitment_horizon_ms"] = commitment_horizon_ms
                 config = RunConfig(
-                    policy_id=policy, routing_seed=seed, source_revision=revision
+                    policy_id=policy,
+                    routing_seed=seed,
+                    source_revision=revision,
+                    parameters=parameters,
                 )
                 configs.append(config_record(resolve_config(config)))
             workloads.append(Workload(zone, manifest, tuple(configs)))

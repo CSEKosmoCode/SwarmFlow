@@ -36,6 +36,7 @@ from swarmflow.domain import (
     ZoneMap,
     canonical_json_bytes,
 )
+from swarmflow.fixtures import validate_workload
 from swarmflow.gates import (
     GateArrival,
     GateCancelled,
@@ -46,7 +47,7 @@ from swarmflow.gates import (
     GateTraversal,
     GateUpdate,
 )
-from swarmflow.observations import ObservationFeed
+from swarmflow.observations import ObservationFeed, snapshot_payload
 
 
 class EventPhase(IntEnum):
@@ -405,17 +406,17 @@ class MovementSimulation:
         return decision, payload
 
     def _recommend(self, decision: Decision, payload: dict[str, JsonValue]) -> None:
-        self._emit(
-            EventType.RECOMMEND,
-            {
-                **payload,
-                "chosen_edge_ids": decision.chosen_edge_ids,
-                "estimate_kind": decision.estimate_kind,
-                "observation_age_ms": decision.observation_age_ms,
-                "policy_version": decision.policy_version,
-                "candidates": [asdict(candidate) for candidate in decision.candidates],
-            },
-        )
+        recommendation = {
+            **payload,
+            "chosen_edge_ids": decision.chosen_edge_ids,
+            "estimate_kind": decision.estimate_kind,
+            "observation_age_ms": decision.observation_age_ms,
+            "policy_version": decision.policy_version,
+            "candidates": [asdict(candidate) for candidate in decision.candidates],
+        }
+        if decision.sampling is not None:
+            recommendation["sampling"] = asdict(decision.sampling)
+        self._emit(EventType.RECOMMEND, recommendation)
 
     def _accept(
         self,
@@ -647,7 +648,7 @@ class _WaveSimulation(MovementSimulation):
                 EventType.SNAPSHOT_SUPPRESSED, {"snapshot_id": self._feed.snapshot_id}
             )
         else:
-            self._emit(EventType.SNAPSHOT_DELIVERED, asdict(update.snapshot))
+            self._emit(EventType.SNAPSHOT_DELIVERED, snapshot_payload(update.snapshot))
             for passage in update.passages:
                 self._emit(
                     EventType.PASSAGE_DELIVERED,
@@ -994,8 +995,7 @@ def simulate_wave(
     zone: ZoneMap, manifest: WorkloadManifest, config: RunConfig, policy: PolicySession
 ) -> WaveTrace:
     """Run a frozen workload with one policy session and a canonical event trace."""
-    if zone.graph_digest != manifest.map_digest:
-        raise ValueError("The workload manifest belongs to a different zone map.")
+    validate_workload(zone, manifest)
     identity = {
         "manifest_digest": manifest.manifest_digest,
         "policy_id": config.policy_id,

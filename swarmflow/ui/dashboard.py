@@ -27,6 +27,18 @@ POLICY_LABELS = {
     PolicyId.SWARM_NO_TRAIL: "SwarmFlow without trails",
 }
 DEFAULT_POLICIES = (PolicyId.STATIC, PolicyId.LIVE_QUEUE, PolicyId.SWARM)
+FORK_CASES = {
+    "clear": "Clear aisle",
+    "short_wait": "Short queue · 5 s",
+    "tie": "Equal travel times · 12 s wait",
+    "long_wait": "Bypass opportunity · 20 s wait",
+    "direct_closed": "Direct aisle closed",
+    "both_closed": "No permitted route",
+    "disconnected": "Hold and reopen",
+    "in_flight": "Closure during traversal",
+    "decline_retry": "Picker declines and retries",
+    "timeout_retry": "Response timeout and retry",
+}
 MIN_SEED = 0
 MAX_SEED = 999_999
 
@@ -36,23 +48,31 @@ class RunSettings:
     scenario_id: ScenarioId
     workload_seed: int
     policy_ids: tuple[PolicyId, ...]
+    case_id: str | None = None
 
 
 def render_run_form() -> RunSettings | None:
     available = tuple(
         policy for policy in POLICY_LABELS if policy in AVAILABLE_POLICY_IDS
     )
+    st.subheader("Run setup", anchor=False)
+    # Change the relevant controls immediately, but simulate only on submission.
+    scenario_id = st.selectbox(
+        "Scenario",
+        options=tuple(SCENARIO_LABELS),
+        format_func=SCENARIO_LABELS.__getitem__,
+        key="scenario_input",
+    )
     with st.form("run_setup"):
-        st.subheader("Run setup", anchor=False)
-        scenario_column, seed_column = st.columns([2, 1])
-        scenario_id = scenario_column.selectbox(
-            "Scenario",
-            options=tuple(SCENARIO_LABELS),
-            format_func=SCENARIO_LABELS.__getitem__,
-            key="scenario_input",
-            required=True,
-        )
-        seed = seed_column.number_input(
+        case_id = None
+        if scenario_id == ScenarioId.FORK_DEMO:
+            case_id = st.selectbox(
+                "Routing fork case",
+                tuple(FORK_CASES),
+                format_func=FORK_CASES.__getitem__,
+                key="case_input",
+            )
+        seed = st.number_input(
             "Workload seed",
             min_value=MIN_SEED,
             max_value=MAX_SEED,
@@ -87,6 +107,7 @@ def render_run_form() -> RunSettings | None:
             scenario_id=scenario_id,
             workload_seed=seed,
             policy_ids=tuple(policy_ids),
+            case_id=case_id if scenario_id == ScenarioId.FORK_DEMO else None,
         )
     return None
 
@@ -95,7 +116,9 @@ def submit_run(settings: RunSettings) -> None:
     st.session_state.submitted_settings = settings
     try:
         with st.spinner("Simulating the warehouse wave…"):
-            zone, scenario = load_scenario(settings.scenario_id)
+            zone, scenario = load_scenario(
+                settings.scenario_id, case_id=settings.case_id
+            )
             manifest = generate_workload(zone, scenario, settings.workload_seed)
             runtime = {
                 "python": python_version(),

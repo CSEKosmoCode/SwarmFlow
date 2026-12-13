@@ -29,7 +29,7 @@ python -m pytest
 python -m streamlit run app.py
 ```
 
-Select **Routing fork** and **Run comparison** for a quick replay. For a congestion example, choose **Peak congestion**, seed **101**, and inspect picker **P02** at its first decision. Download the ZIP to keep the exact inputs, events and measured results.
+Select **Routing fork**, **Bypass opportunity · 20 s wait** and **Run comparison**. In the SwarmFlow replay, compare the 36 s bypass with the 44 s direct forecast. **Next decision** follows the recorded choices. Download the ZIP for the inputs and events or the CSV for measured results. The [reviewer walkthrough](docs/contributions/C-prototype.md) includes the peak and closure examples.
 
 ## Run and reproduce a wave
 
@@ -65,7 +65,15 @@ python -m swarmflow.cli batch --suite heldout_v1 --workers 4 --out runs/heldout-
 (cd runs/heldout-v1 && sha256sum --check --quiet checksums.sha256)
 ```
 
-Use fresh output directories. Omit `--workers` for sequential execution. Start with `coverage.csv`, then read `paired_summary.csv` alongside `pairs.csv` and `metrics.csv`. The [evaluation notes](docs/contributions/D-evaluation.md) explain the targets, missing values and trace IDs.
+Use fresh output directories. Omit `--workers` for sequential execution. Start with `coverage.csv`, then read `paired_summary.csv` alongside `pairs.csv` and `metrics.csv`. The [evaluation notes](docs/contributions/D-evaluation.md) explain the targets, missing values and trace IDs. The [cycle and throughput bounds](docs/contributions/D-evaluation.md#can-routing-alone-reach-the-peak-targets) show what the fixed workloads allow even with zero queueing.
+
+To check how often trail weighting changed a decision, audit one saved SwarmFlow run on the same build.
+
+```bash
+python -m benchmarks.search_audit --run runs/development-v1/peak/101/swarm --out runs/peak-101-search.csv
+```
+
+The [routing study](docs/contributions/Routing-research.md) explains the time-dependent shortest-path check, matched no-trail comparison and development-only forecast trial. The search audit measures predicted arrivals. Use the paired waves for operational results.
 
 ## Member progress
 

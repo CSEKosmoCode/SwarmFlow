@@ -12,12 +12,32 @@ from benchmarks.reports import paired_rows, paired_summary
 from benchmarks.suites import POLICIES, Suite
 from swarmflow import cli, simulator
 from swarmflow.domain import EventType, PolicyId, RunStatus, ScenarioId
+from swarmflow.fixtures import generate_workload, load_scenario
 from swarmflow.policy_defaults import DEFAULTS
 
 
 def read_rows(path):
     with path.open(encoding="utf-8", newline="") as stream:
         return list(csv.DictReader(stream))
+
+
+@pytest.mark.parametrize(("release_ms", "elapsed_s"), [(10_000, 104), (80_000, 132)])
+def test_free_flow_bounds_keep_service_returns_and_picker_availability(
+    release_ms, elapsed_s
+):
+    zone, scenario = load_scenario("fork_demo", case_id="long_wait")
+    manifest = generate_workload(zone, scenario, 101)
+    first = manifest.orders[0]
+    second = replace(first, order_id="second", release_at_ms=release_ms)
+    case = suites.Workload(
+        zone=zone, manifest=replace(manifest, orders=(second, first)), configs=()
+    )
+    # Even with no contention the picker walks 24 s each way and picks for 4 s.
+    bounds = batch.free_flow_bounds(case)
+    assert bounds["cycle_floor_s"] == 52
+    assert bounds["throughput_ceiling_orders_per_hour"] == pytest.approx(
+        7200 / elapsed_s
+    )
 
 
 @pytest.mark.parametrize(
@@ -83,6 +103,30 @@ def run_development(output, workers=1):
     )
 
 
+def test_development_horizon_only_changes_both_swarm_configs(tmp_path, fork_suite):
+    out = tmp_path / "trial"
+    args = ["batch", "--suite", "development_v1", "--plan-only", "--out", str(out)]
+    assert cli.main([*args, "--commitment-horizon-ms", "24000"]) == 0
+    plan = json.loads((out / "plan.json").read_bytes())
+    for workload in plan["workloads"]:
+        for config in workload["configs"]:
+            policy = config["policy_id"]
+            expected = {} if policy == PolicyId.STATIC else asdict(DEFAULTS)
+            if policy in (PolicyId.SWARM, PolicyId.SWARM_NO_TRAIL):
+                expected["commitment_horizon_ms"] = 24_000
+            assert config["parameters"] == expected
+
+
+@pytest.mark.parametrize(
+    ("suite", "value"), [("heldout_v1", "24000"), ("development_v1", "-1")]
+)
+def test_invalid_horizon_trial_creates_no_evidence(tmp_path, suite, value):
+    out = tmp_path / "trial"
+    args = ["batch", "--suite", suite, "--plan-only", "--out", str(out)]
+    assert cli.main([*args, "--commitment-horizon-ms", value]) == 2
+    assert not out.exists()
+
+
 def test_parallel_and_sequential_exports_are_identical(tmp_path, fork_suite):
     first, second = tmp_path / "first", tmp_path / "second"
     assert run_development(first) == run_development(second, workers=2) == 0
@@ -99,6 +143,23 @@ def test_parallel_and_sequential_exports_are_identical(tmp_path, fork_suite):
         for key in ("run_id", "manifest_digest", "config_digest", "events_sha256"):
             assert row[key] == metadata[key]
         assert row["valid_for_comparison"] == "True"
+        assert float(row["cycle_floor_s"]) <= float(row["pick_cycle_time_s"])
+        assert float(row["throughput_ceiling_orders_per_hour"]) >= float(
+            row["throughput_orders_per_hour"]
+        )
+        sampled = row["policy_id"] in (
+            PolicyId.ANT_TRAILS,
+            PolicyId.SWARM,
+            PolicyId.SWARM_NO_TRAIL,
+        )
+        attempts = int(row["recommendations"]) * DEFAULTS.ant_attempts if sampled else 0
+        assert int(row["ant_attempts"]) == attempts
+        assert (
+            0
+            <= int(row["new_ant_paths"])
+            <= int(row["completed_ant_walks"])
+            <= attempts
+        )
 
 
 def test_damaged_export_stops_the_report(tmp_path, fork_suite, monkeypatch, capsys):

@@ -21,6 +21,7 @@ from swarmflow.domain import (
     RouteCandidate,
     RouteCleared,
     RunConfig,
+    SamplingStats,
     SnapshotDelivered,
     TimeAdvanced,
     ZoneMap,
@@ -193,6 +194,11 @@ class AdaptivePolicy:
             else None
         )
 
+    def forecast(self, context: DecisionContext) -> QueueForecast:
+        """Read the same public queue and accepted intents for routing and audit."""
+        slots = self._commitments.slots if self._commitments is not None else ()
+        return QueueForecast(context, slots)
+
     def decide(self, context: DecisionContext) -> Decision:
         age_ms = context.observation_age_ms
         stale = age_ms is None or age_ms >= self._defaults.freshness_ms
@@ -213,12 +219,11 @@ class AdaptivePolicy:
         shortest = tuple(edges[edge_id] for edge_id in baseline.chosen_edge_ids)
         suffix = active_suffix(context)
         historical = self._mode is PolicyId.ANT_TRAILS
-        slots = self._commitments.slots if self._commitments is not None else ()
 
         if historical:
             estimate = cache(lambda edge, arrival: _free_flow(context, edge, arrival))
         else:
-            estimate = cache(QueueForecast(context, slots).estimate)
+            estimate = cache(self.forecast(context).estimate)
 
         def duration(edge: DirectedEdge, arrival_ms: int) -> int:
             leg = estimate(edge, arrival_ms)
@@ -242,7 +247,10 @@ class AdaptivePolicy:
                 paths.setdefault(time_seed, "FROZEN_TIME_SEED")
         if suffix is not None:
             paths.setdefault(suffix, "ACTIVE_ROUTE_SUFFIX")
+        sampling = None
         if self._mode is not PolicyId.LIVE_QUEUE:
+            seed_count = len(paths)
+            completed = 0
             for path in sample_routes(
                 context,
                 workload_key=self._manifest_digest or context.graph_digest,
@@ -251,7 +259,13 @@ class AdaptivePolicy:
                 duration=duration,
                 score=trail,
             ):
+                completed += 1
                 paths.setdefault(path, "ANT_SAMPLE")
+            sampling = SamplingStats(
+                attempted=self._defaults.ant_attempts,
+                completed=completed,
+                added_paths=len(paths) - seed_count,
+            )
 
         if historical:
             candidates = [
@@ -308,6 +322,7 @@ class AdaptivePolicy:
             reason=reason,
             chosen_edge_ids=chosen.edge_ids,
             estimate_kind=chosen.estimate_kind,
+            sampling=sampling,
             candidates=tuple(
                 replace(candidate, rank=index)
                 for index, candidate in enumerate(ranked, 1)

@@ -94,6 +94,10 @@ class GateNetwork:
             spec.gate_id: _Gate(spec.capacity)
             for spec in sorted(zone.gates, key=lambda spec: spec.gate_id)
         }
+        # Most gates are idle at a heartbeat. Their immutable records can be reused.
+        self._empty = {
+            gate_id: GateObservation(gate_id=gate_id) for gate_id in self._gates
+        }
         self._active: dict[str, GateTraversal] = {}
         self._busy_pickers: set[str] = set()
         self._used_tokens: set[str] = set()
@@ -148,6 +152,8 @@ class GateNetwork:
                     for arrival in gate.waiting
                 ),
             )
+            if gate.waiting or gate.occupied
+            else self._empty[gate_id]
             for gate_id, gate in self._gates.items()
         )
 
@@ -226,6 +232,8 @@ class GateNetwork:
         self._advance(t_ms)
         outcomes: list[GateCancelled | GateTraversal] = []
         for gate in self._gates.values():
+            if not gate.waiting:
+                continue
             still_waiting: deque[GateArrival] = deque()
             for arrival in gate.waiting:
                 if arrival.request.edge_id in self._closed_edges:

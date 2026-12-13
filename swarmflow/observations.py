@@ -1,12 +1,30 @@
 """Delivery and suppression of the policy-visible gate telemetry."""
 
+from dataclasses import asdict
+
 from swarmflow.domain import (
+    JsonValue,
     ObservationSchedule,
     ObservationSnapshot,
     PassageOutcome,
     SnapshotDelivered,
 )
 from swarmflow.gates import GateNetwork, GateTraversal
+
+
+def snapshot_payload(snapshot: ObservationSnapshot) -> dict[str, JsonValue]:
+    """Preserve every gate in the trace without deep-copying empty queues."""
+    return {
+        "snapshot_id": snapshot.snapshot_id,
+        "observed_at_ms": snapshot.observed_at_ms,
+        "delivered_at_ms": snapshot.delivered_at_ms,
+        "gates": tuple(
+            asdict(gate)
+            if gate.active_slots or gate.waiters
+            else {"gate_id": gate.gate_id, "active_slots": (), "waiters": ()}
+            for gate in snapshot.gates
+        ),
+    }
 
 
 class ObservationFeed:

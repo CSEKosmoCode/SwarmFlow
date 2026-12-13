@@ -8,6 +8,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 from functools import partial
 from hashlib import file_digest, sha256
+from itertools import pairwise
 from pathlib import Path
 
 from benchmarks.reports import write_reports
@@ -15,9 +16,40 @@ from benchmarks.suites import Suite, Workload, prepare_suite, suite_record
 from swarmflow import simulator
 from swarmflow.domain import EventType, RunConfig, RunStatus, canonical_json_bytes
 from swarmflow.evidence import load_replay_inputs, write_evidence
+from swarmflow.routing import free_flow_to_target
 from swarmflow.service import RunResult, SimulatorUnavailable, run_wave, source_revision
 
 logger = logging.getLogger(__name__)
+
+
+def free_flow_bounds(case: Workload) -> dict[str, float]:
+    """Optimistic limits with fixed assignments, no queues and every edge open."""
+    zone, manifest = case.zone, case.manifest
+    points = {point.pick_point_id: point.node_id for point in zone.pick_points}
+    speeds = {picker.picker_id: picker.speed_mm_per_s for picker in manifest.pickers}
+    available = dict.fromkeys(speeds, 0)
+    total_ms = 0
+    for order in sorted(manifest.orders, key=lambda order: order.release_at_ms):
+        stops = [zone.packing_node_id]
+        stops.extend(points[line.pick_point_id] for line in order.lines)
+        stops.append(zone.packing_node_id)
+        speed = speeds[order.picker_id]
+        walk_ms = sum(
+            free_flow_to_target(zone.edges, target, speed)[source]
+            for source, target in pairwise(stops)
+        )
+        cycle_ms = walk_ms + sum(line.service_ms for line in order.lines)
+        total_ms += cycle_ms
+        # A picker cannot dispatch another order until the previous return.
+        start = max(order.release_at_ms, available[order.picker_id])
+        available[order.picker_id] = start + cycle_ms
+
+    count = len(manifest.orders)
+    elapsed_ms = max(available.values()) - min(o.release_at_ms for o in manifest.orders)
+    return {
+        "cycle_floor_s": total_ms / count / 1_000,
+        "throughput_ceiling_orders_per_hour": count * 3_600_000 / elapsed_ms,
+    }
 
 
 def _diagnostics(run: RunResult) -> dict:
@@ -31,8 +63,10 @@ def _diagnostics(run: RunResult) -> dict:
         event.payload for event in run.trace.events if event.type == EventType.RECOMMEND
     ]
     alternatives = 0
+    sampling = Counter()
     detours = []
     for decision in recommendations:
+        sampling.update(decision.get("sampling", {}))
         candidates = decision.get("candidates", ())
         alternatives += max(0, len(candidates) - 1)
         if any(
@@ -43,6 +77,9 @@ def _diagnostics(run: RunResult) -> dict:
             detours.append(decision["decision_id"])
     return {
         "recommendations": len(recommendations),
+        "ant_attempts": sampling["attempted"],
+        "completed_ant_walks": sampling["completed"],
+        "new_ant_paths": sampling["added_paths"],
         "distinct_alternatives": alternatives,
         "detours": len(detours),
         "first_detour_id": detours[0] if detours else None,
@@ -76,6 +113,7 @@ def _verify_export(path: Path, run: RunResult) -> str:
 
 def _run_case(case: Workload, *, output: Path) -> list[dict]:
     manifest = case.manifest
+    bounds = free_flow_bounds(case)
     rows = []
     for settings in case.configs:
         config = RunConfig(**settings)
@@ -90,6 +128,7 @@ def _run_case(case: Workload, *, output: Path) -> list[dict]:
             "routing_seed": config.routing_seed,
             "config_digest": sha256(canonical_json_bytes(settings)).hexdigest(),
             "evidence": folder.as_posix(),
+            **bounds,
         }
         rows.append(row)
         try:
@@ -130,7 +169,14 @@ def _checksums(output: Path) -> None:
             print(f"{digest}  {path.relative_to(output).as_posix()}", file=checksums)
 
 
-def run_batch(suite: Suite, output: Path, *, plan_only: bool, workers: int) -> int:
+def run_batch(
+    suite: Suite,
+    output: Path,
+    *,
+    plan_only: bool,
+    workers: int,
+    commitment_horizon_ms: int | None = None,
+) -> int:
     revision = source_revision()
     if workers < 1:
         raise ValueError("Choose at least one worker.")
@@ -146,7 +192,9 @@ def run_batch(suite: Suite, output: Path, *, plan_only: bool, workers: int) -> i
                 "Use the project's Python 3.12 environment for held-out runs."
             )
 
-    workloads = prepare_suite(suite, revision)
+    workloads = prepare_suite(
+        suite, revision, commitment_horizon_ms=commitment_horizon_ms
+    )
     plan = suite_record(suite, workloads)
     output.mkdir(parents=True, exist_ok=False)
     (output / "plan.json").write_bytes(canonical_json_bytes(plan) + b"\n")

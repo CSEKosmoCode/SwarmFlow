@@ -78,6 +78,11 @@ def _parser() -> argparse.ArgumentParser:
         "--workers", type=int, default=1, help="parallel workloads (default: 1)"
     )
     batch.add_argument(
+        "--commitment-horizon-ms",
+        type=int,
+        help="development only, set the forecast horizon for both SwarmFlow variants",
+    )
+    batch.add_argument(
         "--plan-only",
         action="store_true",
         help="save workload digests and configs without running waves",
@@ -115,7 +120,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "batch":
             return run_batch(
-                args.suite, args.out, plan_only=args.plan_only, workers=args.workers
+                args.suite,
+                args.out,
+                plan_only=args.plan_only,
+                workers=args.workers,
+                commitment_horizon_ms=args.commitment_horizon_ms,
             )
         result = _execute(args)
         write_evidence(result, args.out)

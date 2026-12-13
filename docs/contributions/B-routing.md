@@ -26,7 +26,7 @@ Fresh adaptive decisions use the public context's permitted graph. A snapshot ag
 | Trail initial score, floor, and maximum | 1.0, 0.2, 4.0 |
 | Trail half-life and reward scale | 60,000 ms and 1.0 |
 
-Take the resolved values from [policy defaults](../../swarmflow/policy_defaults.py) when preparing the benchmark configuration. Keep both SwarmFlow variants on the same routing seed and settings. Construct each policy with `create_policy(config, zone=zone, manifest_digest=manifest.manifest_digest)` so corresponding requests draw from the same workload-specific keys. Calls without a manifest digest use the public graph digest as the sampling key. D03 needs to supply the manifest digest before the benchmark freeze.
+The [service](../../swarmflow/service.py) resolves [policy defaults](../../swarmflow/policy_defaults.py) and supplies the manifest digest to both SwarmFlow variants. They share routing seeds and settings. Standalone policy calls without a manifest digest use the public graph digest as the sampling key. The [development trial](Routing-research.md#development-trial-with-a-shorter-commitment-horizon) retained the 60 s horizon.
 
 ## Controlled proof
 
@@ -34,4 +34,6 @@ Take the resolved values from [policy defaults](../../swarmflow/policy_defaults.
 - A picker who accepted the direct aisle earlier in the same A03 decision phase adds 24 s to the next picker's direct forecast. Once a snapshot shows that move token, it is counted through the observation. [Commitment and movement checks](../../tests/routing/test_forecast.py)
 - A delivered 24 s movement with 20 s waiting has a reward of 24/44. A delivered 24 s movement without waiting has a reward of 1. The scores decay toward 0.2 and remain separate for opposite directions and different targets. [Trail and sampling checks](../../tests/routing/test_trails.py)
 
-The ant inspiration is reinforcement, evaporation and probabilistic exploration. The saved-context ablation checks the influence of those weights on the draws. Full-wave comparisons require the integrated simulator, and any reported movement or throughput effect must come from measured paired runs.
+When a directed edge closes after the last observation, the forecast drops waiters for that direction. Already occupied slots still drain, including on a shared gate. The [FIFO tests](../../tests/routing/test_forecast.py) also cover a downstream gate that clears while the picker walks toward it.
+
+The [routing study](Routing-research.md) connects the ant-inspired mechanism to the literature and measures its influence at identical decisions. Use the [paired development runs](D-evaluation.md#development-results) to assess movement, waiting and throughput. The five policy definitions and the tie rules are unchanged.

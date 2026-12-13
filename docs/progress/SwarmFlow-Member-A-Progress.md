@@ -37,11 +37,11 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 |---|---|---|---|---|---|
 | A01 | Verified | [Domain contracts](../../swarmflow/domain.py) and [contract tests](../../tests/simulator/test_domain.py) | Confirm the field names and join keys with B, C and D before merging. | Consumer review pending | [A01 handoff](#a01-handoff) |
 | A02 | Verified | [Fixture loader](../../swarmflow/fixtures.py) and [fixture tests](../../tests/simulator/test_fixtures.py) | Use the fork and fixed workload to exercise the A03 gate and clock path. | — | [A02 handoff](#a02-handoff) |
-| A03 | Verified | [Clock and movement tests](../../tests/simulator/test_simulator.py) and [gate trace](../../tests/simulator/fixtures/a03-gate-trace.jsonl) | Connect the order lifecycle in A04 and verify with D03. | — | [A03 handoff](#a03-handoff) |
+| A03 | Verified | [Clock and movement tests](../../tests/simulator/test_simulator.py) and [gate trace](../../tests/simulator/fixtures/a03-gate-trace.jsonl) | Review the integrated closure example with the team. | — | [A03 handoff](#a03-handoff) |
 | A04 | Verified | [Full wave entry point](../../swarmflow/simulator.py) and [order lifecycle tests](../../tests/simulator/test_wave.py) | Share the real static trace with D and C. | — | [Simulator handoff](../contributions/A-simulation.md) |
 | A05 | Verified | [Observation feed](../../swarmflow/observations.py) and [delivery tests](../../tests/simulator/test_wave.py) | Confirm delivered-event joins in the release build. | — | [Development audit](../contributions/A-simulation.md#development-audit) |
 | A06 | Verified | [Exception tests](../../tests/simulator/test_wave.py) and [closure evidence](../contributions/A-simulation.md#reproduce-the-closure-case) | Review the real trace with B. | — | [Simulator handoff](../contributions/A-simulation.md) |
-| A07 | Verified | [Five-scenario development audit](../contributions/A-simulation.md#development-audit) | Give D the validated seed-101 digests and complete the combined release freeze. | D03 manifest digest forwarding and the frozen release build | [Simulator handoff](../contributions/A-simulation.md) |
+| A07 | Verified | [Five-scenario development audit](../contributions/A-simulation.md#development-audit) | Repeat the development audit on the frozen release build. | Release freeze | [Simulator handoff](../contributions/A-simulation.md) |
 | A08 | Implemented | [Demonstration notes and real event IDs](../contributions/A-simulation.md) | Rehearse and capture the same case on the frozen release commit. | Frozen release build | [Simulator handoff](../contributions/A-simulation.md) |
 
 ## Owned paths
@@ -162,3 +162,4 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 | 11 December 2026 | A02 | Verified fixture validation, repeated digests, full workload counts and static fork routing. Consumer review remains open. |
 | 11 December 2026 | A03 | Verified phase ordering, FIFO, opposing capacity, closure timing and policy intent visibility. The gate excerpt is ready for consumer review. |
 | 13 December 2026 | A04–A08 | Ran full waves through D03, verified observation suppression and closure recovery, and repeated 25 development case-policy combinations with matching event bytes and passing invariants. Captured the seed-101 in-flight event IDs for the team. |
+| 13 December 2026 | A05–A07 | Verified shared replay validation, heartbeat suppression, measured waits and passage joins on the integrated development matrix. [Audit record](../contributions/A-simulation.md#development-audit) |

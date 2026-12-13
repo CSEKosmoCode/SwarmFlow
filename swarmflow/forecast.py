@@ -11,7 +11,6 @@ from swarmflow.domain import (
     EstimateKind,
     EventType,
     ForecastSlot,
-    GateObservation,
     MoveFulfilled,
     PolicyTrace,
     RouteAccepted,
@@ -30,13 +29,15 @@ class QueueForecast:
         if context.snapshot is None:
             raise ValueError("A queue forecast requires a delivered snapshot.")
         self.context = context
+        permitted = {edge.edge_id for edge in context.allowed_edges}
         observed_at = context.snapshot.observed_at_ms
         observed = {gate.gate_id: gate for gate in context.snapshot.gates}
         self._schedules: dict[str, list[int]] = {}
         covered: set[str] = set()
         for gate in context.gates:
-            state = observed.get(gate.gate_id, GateObservation(gate_id=gate.gate_id))
-            active = state.active_slots
+            state = observed.get(gate.gate_id)
+            active = state.active_slots if state else ()
+            waiters = state.waiters if state else ()
             if gate.capacity < 1 or len(active) > gate.capacity:
                 raise ValueError(
                     f"Invalid observed capacity for gate {gate.gate_id!r}."
@@ -45,12 +46,14 @@ class QueueForecast:
             finishes.extend([observed_at] * (gate.capacity - len(active)))
             heapify(finishes)
             covered.update(slot.move_token for slot in active)
-            for waiter in state.waiters:
+            for waiter in waiters:
+                # A closure cancels queued moves, while admitted trolleys drain.
+                if waiter.edge_id not in permitted:
+                    continue
                 heapreplace(finishes, finishes[0] + waiter.nominal_traversal_ms)
                 covered.add(waiter.move_token)
             self._schedules[gate.gate_id] = finishes
 
-        permitted = {edge.edge_id for edge in context.allowed_edges}
         self._arrivals: dict[str, list[tuple[int, int, str, int]]] = defaultdict(list)
         for slot in slots:
             if (

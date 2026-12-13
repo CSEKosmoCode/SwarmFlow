@@ -9,6 +9,7 @@ from swarmflow.domain import (
     PassageOutcome,
     PolicyId,
     RunConfig,
+    SamplingStats,
     SnapshotDelivered,
     TimeAdvanced,
     traversal_time_ms,
@@ -124,6 +125,18 @@ def test_ant_attempts_are_bounded_and_identical_keys_reproduce_draws(make_fork_c
             context, weighted, defaults=replace(DEFAULTS, ant_max_hops=1)
         )
     )
+
+
+def test_sampling_counts_attempts_before_path_deduplication(make_fork_context):
+    config = RunConfig(policy_id=PolicyId.SWARM, routing_seed=101)
+    clear = create_policy(config).decide(make_fork_context())
+    assert clear.sampling == SamplingStats(attempted=24, completed=24, added_paths=1)
+    limited = create_policy(replace(config, parameters={"ant_max_hops": 1}))
+    only_bypass = make_fork_context(closed_routes=("direct",))
+    decision = limited.decide(only_bypass)
+    assert decision.sampling == SamplingStats(attempted=24, completed=0, added_paths=0)
+    assert decision.chosen_edge_ids == ("j-east", "east-north", "north-t")
+    assert limited.decide(replace(only_bypass, snapshot=None)).sampling is None
 
 
 def test_historical_score_and_swarm_eta_are_different_policy_objectives(

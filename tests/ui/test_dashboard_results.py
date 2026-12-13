@@ -25,6 +25,67 @@ TESTS = Path(__file__).resolve().parents[1]
 APP_PATH = TESTS.parent / "app.py"
 
 
+def run_fork(case_id):
+    app = AppTest.from_file(APP_PATH, default_timeout=15).run()
+    app.selectbox(key="case_input").select(case_id)
+    app.multiselect(key="policies_input").set_value([PolicyId.SWARM])
+    app.button[0].click().run()
+    assert not app.exception
+    assert app.session_state.run_output[0].manifest.case_id == case_id
+    return app
+
+
+def test_real_fork_tracks_arrival_through_replanning_and_respects_cursor():
+    app = run_fork("long_wait")
+    result, archive = app.session_state.run_output
+    assert app.dataframe[1].value["Forecast arrival (s)"].tolist() == [
+        "36.000",
+        "44.000",
+    ]
+    assert any("Virtual ants" in caption.value for caption in app.caption)
+    assert len(app.get("download_button")) == 2
+    key = "result_replay_swarm"
+    app.button(key=f"{key}_next_decision").click().run()
+    assert any("decision:P01:d2" in title.value for title in app.subheader)
+    arrival = next(
+        e
+        for e in result.trace.events
+        if e.type == EventType.GATE_EXIT
+        and e.payload.get("to_node_id") == "T"
+        and e.payload.get("picker_id") == "P01"
+    )
+    assert arrival.payload["decision_id"] == "decision:P01:d3"
+    app.selectbox(key=f"{key}_cursor").select(arrival.seq - 1).run()
+    app.selectbox(key=f"{key}_decision").select("decision:P01:d1").run()
+    assert "Observed target arrival · Unavailable" in [c.value for c in app.caption]
+    app.button(key=f"{key}_next").click().run()
+    assert "Observed target arrival · 36.000 s" in [c.value for c in app.caption]
+    assert "Measured first-gate wait (s) · 0.000" in [c.value for c in app.caption]
+    assert app.session_state.run_output[1] == archive
+    assert not app.exception
+
+
+@pytest.mark.parametrize(
+    ("case_id", "warning"),
+    [
+        ("decline_retry", "Recommendation declined"),
+        ("timeout_retry", "Response timed out"),
+    ],
+)
+def test_hold_keeps_rejected_forecast_and_never_claims_retry_arrival(case_id, warning):
+    app = run_fork(case_id)
+    app.button(key="result_replay_swarm_next_decision").click().run()
+    assert warning in [item.value for item in app.warning]
+    assert app.dataframe[1].value["Forecast arrival (s)"].iloc[0] == "24.000"
+    result, _ = app.session_state.run_output
+    app.selectbox(key="result_replay_swarm_cursor").select(
+        len(result.trace.events)
+    ).run()
+    app.selectbox(key="result_replay_swarm_decision").select("decision:P01:d1").run()
+    assert "Observed target arrival · Unavailable" in [c.value for c in app.caption]
+    assert not app.exception
+
+
 @pytest.fixture
 def hand_check_engine(monkeypatch):
     """Exercise the real service and widgets with D02's hand-checked wave."""
@@ -100,7 +161,10 @@ def hand_check_engine(monkeypatch):
     monkeypatch.setattr(
         dashboard,
         "load_scenario",
-        lambda scenario_id: (zone, replace(scenario, topology_changes=changes)),
+        lambda scenario_id, **kwargs: (
+            zone,
+            replace(scenario, topology_changes=changes),
+        ),
     )
     monkeypatch.setattr(simulator, "simulate_wave", simulate, raising=False)
     return calls
@@ -227,10 +291,33 @@ def test_incomplete_wave_keeps_download_and_missing_metrics(
         )
 
 
-@pytest.mark.skipif(
-    not callable(getattr(simulator, "simulate_wave", None)),
-    reason="A04 supplies the full-wave simulator for dashboard-to-CLI parity",
-)
+def test_selected_policy_metrics_compare_the_same_workload_to_static():
+    app = AppTest.from_file(APP_PATH, default_timeout=15).run()
+    app.selectbox(key="case_input").select("long_wait")
+    app.button[0].click().run()
+    assert not app.exception
+    assert [metric.value for metric in app.metric] == [
+        "72.00",
+        "20.00",
+        "50.00",
+        "48.00",
+    ]
+    app.selectbox(key="result_policy").select(PolicyId.SWARM).run()
+    assert not app.exception
+    assert [metric.value for metric in app.metric] == [
+        "64.00",
+        "0.00",
+        "56.25",
+        "60.00",
+    ]
+    assert [metric.delta for metric in app.metric] == [
+        "-8.00",
+        "-20.00",
+        "+6.25",
+        "+12.00",
+    ]
+
+
 def test_static_dashboard_archive_replays_through_cli(tmp_path):
     app = AppTest.from_file(APP_PATH, default_timeout=15).run()
     app.multiselect(key="policies_input").set_value([PolicyId.STATIC])
