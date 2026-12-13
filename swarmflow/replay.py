@@ -30,6 +30,7 @@ class ReplayDecision:
     edge_ids: tuple[str, ...] = ()
     target_node_id: str | None = None
     response: ResponseAction | None = None
+    request_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,7 +164,11 @@ def project_frame(
             ResponseAction(action) if action in ResponseAction else decision.response
         )
         decisions[decision_id] = replace(
-            decision, edge_ids=path, target_node_id=target_node, response=response
+            decision,
+            edge_ids=path,
+            target_node_id=target_node,
+            response=response,
+            request_id=request_id or decision.request_id,
         )
 
     return ReplayFrame(

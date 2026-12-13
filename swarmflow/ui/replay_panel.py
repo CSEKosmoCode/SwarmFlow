@@ -6,6 +6,7 @@ import streamlit as st
 
 from swarmflow.domain import Event, ResponseAction, ZoneMap
 from swarmflow.replay import project_frame
+from swarmflow.ui.decision_panel import render_decision
 from swarmflow.ui.warehouse_map import build_warehouse_map, describe_picker
 
 RESPONSE_LABELS = {
@@ -17,13 +18,21 @@ RESPONSE_LABELS = {
 
 
 def render_replay(
-    zone: ZoneMap, events: Sequence[Event], *, key: str = "replay"
+    zone: ZoneMap,
+    events: Sequence[Event],
+    *,
+    key: str = "replay",
+    initial_index: int = 0,
 ) -> None:
     """Show an independent playback cursor over an ordered canonical trace."""
     st.subheader("Warehouse replay", anchor=False)
     cursor_key = f"{key}_cursor"
-    if st.session_state.get(cursor_key, 0) > len(events):
-        del st.session_state[cursor_key]
+    position_key = f"{key}_position"
+
+    def set_position(index: int | None = None) -> None:
+        if index is not None:
+            st.session_state[cursor_key] = index
+        st.session_state[position_key] = st.session_state[cursor_key]
 
     def event_label(index: int) -> str:
         if index == 0:
@@ -35,22 +44,24 @@ def render_replay(
     index = st.selectbox(
         "Playback event",
         range(len(events) + 1),
+        index=min(st.session_state.get(position_key, initial_index), len(events)),
         format_func=event_label,
         key=cursor_key,
+        on_change=set_position,
     )
     previous, following = st.columns(2)
     previous.button(
         "Previous event",
         disabled=index == 0,
-        on_click=st.session_state.__setitem__,
-        args=(cursor_key, index - 1),
+        on_click=set_position,
+        args=(index - 1,),
         key=f"{key}_previous",
     )
     following.button(
         "Next event",
         disabled=index == len(events),
-        on_click=st.session_state.__setitem__,
-        args=(cursor_key, index + 1),
+        on_click=set_position,
+        args=(index + 1,),
         key=f"{key}_next",
     )
     event = events[index - 1] if index else None
@@ -115,6 +126,7 @@ def render_replay(
         response = (
             f" | {RESPONSE_LABELS[decision.response]}" if decision.response else ""
         )
-        st.write(f"Decision {decision.decision_id}{response}")
+        st.subheader(f"Decision {decision.decision_id}{response}", anchor=False)
         st.caption("Route | " + (" > ".join(decision.edge_ids) or "No route recorded"))
         st.caption(f"Target | {decision.target_node_id or 'Unavailable'}")
+        render_decision(zone, decision, events[:index])

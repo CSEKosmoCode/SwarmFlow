@@ -4,7 +4,7 @@
 **Role** Reviewer experience and hosting
 **Assigned teammate** Add name and GitHub handle
 **Integration reviewer** Member D
-**Last reviewed** 12 December 2026 · Local verification
+**Last reviewed** 13 December 2026 · Local verification
 **Done** 0/8
 
 Connect Streamlit and Plotly to the shared real service. Give a signed-out reviewer a live run, event replay, decision explanation and exact evidence download.
@@ -37,9 +37,9 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 |---|---|---|---|---|---|
 | C01 | Verified | [Streamlit app](../../app.py) and [UI tests](../../tests/ui/test_run_setup.py) | Use the agreed fork IDs and A01 events for the C02 map and playback. | — | [C01 handoff](#c01-handoff) |
 | C02 | Verified | [Replay projection](../../swarmflow/replay.py) and [UI tests](../../tests/ui/test_replay.py) | Use the selected decision ID to connect candidate evidence in C03. | — | [C02 handoff](#c02-handoff) |
-| C03 | Not assessed | — | Show candidate wait, reason and trail score with explicit unavailable states. | — | — |
-| C04 | Not assessed | — | Run the real application service and compare one canonical hash with the CLI. | — | — |
-| C05 | Not assessed | — | Verify the UI ZIP contains the exact manifest, map and resolved configuration. | — | — |
+| C03 | Verified | [Decision inspector](../../swarmflow/ui/decision_panel.py) and [dashboard tests](../../tests/ui/test_dashboard_results.py) | Review the first real adaptive decision with B. | Adaptive policy trace pending | [Decision handoff](#c03-decision-handoff) |
+| C04 | Implemented | [Dashboard adapter](../../swarmflow/ui/dashboard.py) and [CLI parity test](../../tests/ui/test_dashboard_results.py) | Run the real static fork in Streamlit and replay its exported inputs through the CLI. | A04 full-wave entry point | [Service handoff](#c04-service-handoff) |
+| C05 | Implemented | [Results and download](../../swarmflow/ui/results.py) and [archive tests](../../tests/ui/test_dashboard_results.py) | Verify a real adaptive exception and connect the frozen benchmark summary when available. | A04, B07 and D06 benchmark results | [Evidence handoff](#c05-evidence-handoff) |
 | C06 | Not assessed | — | Verify a signed-out live run and record the deployment revision. | — | — |
 | C07 | Not assessed | — | Test isolated sessions, playback, exports and the same-commit local fallback. | — | — |
 | C08 | Not assessed | — | Open the final reviewer link and package independently before D submits. | — | — |
@@ -65,9 +65,9 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 
 #### C01 handoff
 
-- Launch with `python -m streamlit run app.py`. The form opens on Routing fork at seed 101 with Static, Live queue-aware and SwarmFlow selected. It accepts whole-number seeds from 0 to 999,999 and offers the five scenario and policy IDs in the shared contracts.
+- Launch with `python -m streamlit run app.py`. The form opens on Routing fork at seed 101 and accepts whole-number seeds from 0 to 999,999. The policy list comes from the installed registry. Static, Live queue-aware and SwarmFlow are defaults as they become available.
 - The dashboard labels the data as synthetic and identifies the static baseline. Each session retains its most recent valid submission. Draft edits and invalid policy selections leave that submission intact.
-- The results view reports service availability. The C04 adapter will resolve the submitted settings through D's shared service once D03 is ready.
+- The results view reports service availability. Submitted or draft settings are separate from the settings of the last displayed run.
 
 ### C02 · Build the map and playback projection
 
@@ -91,6 +91,10 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 - **Relevant owned paths** `swarmflow/ui/**`, `tests/ui/**`.
 - **Acceptance and handoff** A/B can identify from the view which inputs changed a route. Empty and unavailable fields are handled without invented estimates.
 
+#### C03 decision handoff
+
+The inspector reads recommendation, candidate, response, gate exit and trail records through the current event sequence. It links candidates by request or decision ID and links an observed arrival only when a physical exit at the target matches the decision or an accepted move token. Candidate arrival, walk, wait and historical score have separate labels. Zero remains numeric when recorded and missing evidence is marked unavailable.
+
 ### C04 · Connect live service
 
 - **Plan target** 6–8 Dec 2026, Sri Lanka team schedule.
@@ -99,6 +103,10 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 - **Relevant owned paths** `app.py`, `swarmflow/ui/**`, `tests/ui/**`.
 - **Acceptance and handoff** UI and CLI match canonical digest on one fixed configuration. Seeking events and switching policies reuse the completed run.
 
+#### C04 service handoff
+
+The dashboard resolves one workload and calls D03 on submission. A session retains the result, archive and each policy's replay position. The live parity test will activate when A04 provides `simulate_wave`. It uses the dashboard archive's exact map, manifest and configuration to run the CLI replay.
+
 ### C05 · Alerts, comparison and downloads
 
 - **Plan target** 8–9 Dec 2026, Sri Lanka team schedule.
@@ -106,6 +114,10 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 - **Work** Show hold, stale fallback, closure and invariant status. Connect D’s evidence archive. Distinguish metrics from live run and frozen held-out summary.
 - **Relevant owned paths** `app.py`, `swarmflow/ui/**`, `tests/ui/**`.
 - **Acceptance and handoff** Downloaded archive has the exact manifest, map and policy config. Precomputed results and current run are visibly labelled.
+
+#### C05 evidence handoff
+
+The current run table reads D02 metrics and keeps failed or incomplete waves visible. Playback shows closed directions, holds and recorded stale fallback. The ZIP button downloads D04's archive for the displayed run. Chrome downloaded the archive for an authored wave, and the map, workload, policy configuration and event digest matched its metadata. The frozen comparison view awaits D06 evidence.
 
 ### C06 · Deploy and smoke test
 
@@ -143,3 +155,4 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 |---|---|---|
 | 11 December 2026 | C01 | Streamlit interaction tests and desktop and mobile browser smoke checks passed. Member D’s review is pending. |
 | 12 December 2026 | C02 | Replay and map acceptance passed. Ruff passed. The full suite passed with original Git line endings (89 passed, 2 D03 CLI skips). The Windows checkout converts A01's byte-checked fixture to CRLF. Member D's review is pending. |
+| 13 December 2026 | C02–C05 | Carried forward the team’s map and replay work. Added the inspector, service connection and evidence download. Fixture tests verify event boundaries, per-policy replay positions and archive identity. Real engine parity awaits A04. |

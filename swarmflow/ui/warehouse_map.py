@@ -16,7 +16,6 @@ def build_warehouse_map(
     decision: ReplayDecision | None,
 ) -> go.Figure:
     nodes = {node.node_id: (node.x_mm / 1000, node.y_mm / 1000) for node in zone.nodes}
-    {edge.edge_id: edge for edge in zone.edges}
     capacities = {gate.gate_id: gate.capacity for gate in zone.gates}
     gate_sizes = Counter(edge.gate_id for edge in zone.edges)
     route = set(decision.edge_ids) if decision else set()
@@ -46,7 +45,7 @@ def build_warehouse_map(
         else:
             label, color = "Open edge", "#617780"
 
-        share_label = "shared gate" if shared else "one-way gate"
+        share_label = "shared gate" if shared else "single directed edge"
         figure.add_scatter(
             x=[start_x, start_x + dx * 0.62, end_x],
             y=[start_y, start_y + dy * 0.62, end_y],
