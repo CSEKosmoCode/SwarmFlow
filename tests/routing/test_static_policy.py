@@ -19,7 +19,7 @@ from swarmflow.routing import shortest_path
 
 def test_policy_factory_builds_fresh_contract_sessions(make_fork_context):
     config = RunConfig(policy_id=PolicyId.STATIC, routing_seed=101)
-    assert AVAILABLE_POLICY_IDS == (PolicyId.STATIC,)
+    assert set(AVAILABLE_POLICY_IDS) == set(PolicyId)
     first = create_policy(config)
     second = create_policy(config)
     assert first is not second
@@ -54,9 +54,9 @@ def test_policy_factory_builds_fresh_contract_sessions(make_fork_context):
 
 
 def test_factory_rejects_unregistered_policy():
-    config = RunConfig(policy_id=PolicyId.LIVE_QUEUE, routing_seed=101)
-    with pytest.raises(ValueError, match="Unsupported policy ID: 'live_queue'"):
-        create_policy(replace(config, policy_id=str(config.policy_id)))
+    config = RunConfig(policy_id="unknown", routing_seed=101)
+    with pytest.raises(ValueError, match="Unsupported policy ID: 'unknown'"):
+        create_policy(config)
 
 
 def test_paths_follow_directed_edges_and_support_return_to_packing(make_fork_context):

@@ -4,7 +4,7 @@
 **Role** Routing and ant-inspired mechanism
 **Assigned teammate** Add name and GitHub handle
 **Integration reviewer** Member A
-**Last reviewed** 10 December 2026 · B01–B02
+**Last reviewed** 13 December 2026 · Local verification
 **Done** 0/8
 
 Deliver five isolated routing policies, observed queue estimates, versioned soft commitments and trail-weighted candidate search. Give A typed policy responses, C interpretable reasons and D policy IDs and resolved defaults.
@@ -36,13 +36,13 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 | Task | Status | Evidence | Next action | Blocker | Handoff |
 |---|---|---|---|---|---|
 | B01 | Verified | [Policy factory](../../swarmflow/policies.py) and [A01 fork contexts](../../tests/routing/conftest.py) | Review the factory with A and D. | — | [Static routing handoff](#static-routing-handoff) |
-| B02 | Verified | [Directed search](../../swarmflow/routing.py) and [static fork checks](../../tests/routing/test_fork_reference.py) | Exercise the static policy in the G1 CLI run. | A02 fork, A03–A04 simulator and D03 CLI pending in this checkout. | [Static routing handoff](#static-routing-handoff) |
-| B03 | Not assessed | — | Calculate the 44 s versus 36 s case and expose the contributing queue. | — | — |
-| B04 | Not assessed | — | Verify accepted, fulfilled, expired and cancelled slots with real move token semantics. | — | — |
-| B05 | Not assessed | — | Verify decay, slower-passage reward and repeated seeded candidate output. | — | — |
-| B06 | Not assessed | — | Emit a historical score C can label separately from ETA. | — | — |
-| B07 | Not assessed | — | Pair SwarmFlow and no-trail runs with identical forecast and search settings. | — | — |
-| B08 | Not assessed | — | Hand frozen policy defaults and evidence-backed interpretation to D. | — | — |
+| B02 | Verified | [Directed search](../../swarmflow/routing.py) and [static fork checks](../../tests/routing/test_fork_reference.py) | Exercise the static policy in the G1 CLI run. | A04 full-wave entry point | [Static routing handoff](#static-routing-handoff) |
+| B03 | Verified | [Live fork cases](../../tests/routing/test_fork_reference.py) and [FIFO tests](../../tests/routing/test_forecast.py) | Confirm the delivered snapshot join in the full trace. | A05 live observation delivery | [Routing handoff](../contributions/B-routing.md) |
+| B04 | Verified | [Versioned commitments and A03 integration](../../tests/routing/test_forecast.py) | Verify invalidation and withdrawal with live order responses. | A06 response and closure integration | [Routing handoff](../contributions/B-routing.md) |
+| B05 | Verified | [Trail memory and sampling checks](../../tests/routing/test_trails.py) | Confirm learning from actual delivered passages. | A05 live observation delivery | [Routing handoff](../contributions/B-routing.md) |
+| B06 | Verified | [Historical score test](../../tests/routing/test_trails.py) | Verify the historical candidate in the integrated dashboard. | A04 and A05 | [Routing handoff](../contributions/B-routing.md) |
+| B07 | Implemented | [Five-policy registry](../../swarmflow/policies.py) and [controlled ablation](../../tests/routing/test_trails.py) | Run all five policies on one manifest, with D03 passing the manifest digest. | A04–A06 full simulation integration | [Routing handoff](../contributions/B-routing.md) |
+| B08 | In progress | [Candidate defaults](../../swarmflow/policy_defaults.py) and [mechanism notes](../contributions/B-routing.md) | Freeze tested defaults with D and review held-out trace IDs. | B07 and measured paired evidence | [Routing handoff](../contributions/B-routing.md) |
 
 ## Owned paths
 
@@ -138,3 +138,4 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 | Date | Tasks | Review summary |
 |---|---|---|
 | 10 December 2026 | B01–B02 | Python 3.12 suite passed 40 tests and skipped two pending CLI tests. Ruff passed. The `fork_demo` CLI command could not start because `swarmflow.cli` is absent. |
+| 13 December 2026 | B03–B08 | Registered all five policies and passed 43 routing tests on Python 3.12. A03 verified same-time intent publication before physical requests. The routing handoff records candidate defaults and the workload digest argument. Full-wave acceptance and the release freeze are open. |
