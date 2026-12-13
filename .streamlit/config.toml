@@ -3,7 +3,22 @@ toolbarMode = "viewer"
 
 [theme]
 base = "light"
-primaryColor = "#0B6B60"
-backgroundColor = "#FAFCFB"
-secondaryBackgroundColor = "#E9F1EF"
-textColor = "#172B2A"
+primaryColor = "#C34400"
+backgroundColor = "#F3F3F3"
+secondaryBackgroundColor = "#E5E5E5"
+textColor = "#171717"
+borderColor = "#CECECE"
+dataframeHeaderBackgroundColor = "#E5E5E5"
+dataframeHeaderTextColor = "#353535"
+
+font = "Inter, Adwaita Sans, Helvetica Neue, Segoe UI, Arial, sans-serif"
+headingFontWeights = [550, 500, 500]
+metricValueFontWeight = 450
+
+# Streamlit uses blue for information, yellow for warnings and green for gains.
+blueBackgroundColor = "#E9E9E9"
+blueTextColor = "#414141"
+yellowBackgroundColor = "#FFE6D7"
+yellowTextColor = "#883000"
+greenColor = "#303030"
+redColor = "#C34400"

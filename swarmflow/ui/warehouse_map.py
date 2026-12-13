@@ -8,6 +8,9 @@ import plotly.graph_objects as go
 from swarmflow.domain import ZoneMap
 from swarmflow.replay import ReplayDecision, ReplayFrame, ReplayPicker
 
+ORANGE = "#E95408"
+CHARCOAL = "#171717"
+
 
 def build_warehouse_map(
     zone: ZoneMap,
@@ -41,11 +44,11 @@ def build_warehouse_map(
         closed = edge.edge_id in frame.closed_edge_ids
         selected = edge.edge_id in route
         if closed:
-            label, color = "Closed edge", "#ad352f"
+            label, color = "Closed edge", CHARCOAL
         elif selected:
-            label, color = "Selected route", "#0b6b60"
+            label, color = "Selected route", ORANGE
         else:
-            label, color = "Open edge", "#617780"
+            label, color = "Open edge", "#818181"
 
         share_label = "shared gate" if shared else "single directed edge"
         figure.add_scatter(
@@ -84,7 +87,7 @@ def build_warehouse_map(
         name="Junction",
         showlegend=False,
         textposition="bottom center",
-        marker={"size": 9, "color": "#172b2a"},
+        marker={"size": 9, "color": CHARCOAL},
         hovertemplate="%{text}<extra></extra>",
     )
 
@@ -99,7 +102,7 @@ def build_warehouse_map(
             marker={
                 "symbol": "diamond-open",
                 "size": 25,
-                "color": "#a45013",
+                "color": CHARCOAL,
                 "line": {"width": 3},
             },
             hovertemplate=f"Target {target_node}<extra></extra>",
@@ -125,7 +128,7 @@ def build_warehouse_map(
             customdata=[picker.picker_id],
             marker={
                 "size": 16 if selected else 12,
-                "color": "#21528b" if selected else "#768998",
+                "color": ORANGE if selected else "#696969",
                 "line": {"color": "white", "width": 1.5},
             },
             name="Picker",
