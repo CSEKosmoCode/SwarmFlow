@@ -37,11 +37,11 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 |---|---|---|---|---|---|
 | C01 | Verified | [Streamlit app](../../app.py) and [UI tests](../../tests/ui/test_run_setup.py) | Use the agreed fork IDs and A01 events for the C02 map and playback. | — | [C01 handoff](#c01-handoff) |
 | C02 | Verified | [Replay projection](../../swarmflow/replay.py) and [UI tests](../../tests/ui/test_replay.py) | Use the selected decision ID to connect candidate evidence in C03. | — | [C02 handoff](#c02-handoff) |
-| C03 | Verified | [Decision inspector](../../swarmflow/ui/decision_panel.py) and [dashboard tests](../../tests/ui/test_dashboard_results.py) | Review the first real adaptive decision with B. | Adaptive policy trace pending | [Decision handoff](#c03-decision-handoff) |
-| C04 | Implemented | [Dashboard adapter](../../swarmflow/ui/dashboard.py) and [CLI parity test](../../tests/ui/test_dashboard_results.py) | Run the real static fork in Streamlit and replay its exported inputs through the CLI. | A04 full-wave entry point | [Service handoff](#c04-service-handoff) |
-| C05 | Implemented | [Results and download](../../swarmflow/ui/results.py) and [archive tests](../../tests/ui/test_dashboard_results.py) | Verify a real adaptive exception and connect the frozen benchmark summary when available. | A04, B07 and D06 benchmark results | [Evidence handoff](#c05-evidence-handoff) |
+| C03 | Verified | [Decision inspector](../../swarmflow/ui/decision_panel.py) and [dashboard tests](../../tests/ui/test_dashboard_results.py) | Rehearse the peak 101 decision with B. | — | [Decision handoff](#c03-decision-handoff) |
+| C04 | Verified | [Dashboard adapter](../../swarmflow/ui/dashboard.py) and [CLI parity test](../../tests/ui/test_dashboard_results.py) | Repeat the live CLI parity check on the deployed revision. | — | [Service handoff](#c04-service-handoff) |
+| C05 | Implemented | [Results and download](../../swarmflow/ui/results.py) and [archive tests](../../tests/ui/test_dashboard_results.py) | Connect the frozen comparison once its measurements are available. | D06 held-out results | [Evidence handoff](#c05-evidence-handoff) |
 | C06 | Not assessed | — | Verify a signed-out live run and record the deployment revision. | — | — |
-| C07 | Not assessed | — | Test isolated sessions, playback, exports and the same-commit local fallback. | — | — |
+| C07 | In progress | [Local browser checks](../contributions/C-prototype.md#local-verification-and-release-checks) | Repeat the [local checks](../contributions/C-prototype.md) on the hosted release and rehearse the fallback. | C06 deployment and release freeze | — |
 | C08 | Not assessed | — | Open the final reviewer link and package independently before D submits. | — | — |
 
 ## Owned paths
@@ -93,7 +93,7 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 
 #### C03 decision handoff
 
-The inspector reads recommendation, candidate, response, gate exit and trail records through the current event sequence. It links candidates by request or decision ID and links an observed arrival only when a physical exit at the target matches the decision or an accepted move token. Candidate arrival, walk, wait and historical score have separate labels. Zero remains numeric when recorded and missing evidence is marked unavailable.
+The inspector reads recommendation, candidate, response, gate exit and trail records through the current event sequence. It links candidates by request or decision ID and links an observed arrival only when a physical exit at the target matches the decision, an accepted move token or the same accepted picker, order, line and target after a replan. Candidate arrival, walk, wait and historical score have separate labels. Zero remains numeric when recorded and missing evidence is marked unavailable.
 
 ### C04 · Connect live service
 
@@ -105,7 +105,7 @@ The inspector reads recommendation, candidate, response, gate exit and trail rec
 
 #### C04 service handoff
 
-The dashboard resolves one workload and calls D03 on submission. A session retains the result, archive and each policy's replay position. The live parity test will activate when A04 provides `simulate_wave`. It uses the dashboard archive's exact map, manifest and configuration to run the CLI replay.
+The dashboard resolves one workload and calls D03 on submission. A session retains the result, archive and each policy's replay position. The [live parity test](../../tests/ui/test_dashboard_results.py) uses the dashboard archive's exact map, manifest and configuration to run the CLI replay.
 
 ### C05 · Alerts, comparison and downloads
 
@@ -156,3 +156,4 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 | 11 December 2026 | C01 | Streamlit interaction tests and desktop and mobile browser smoke checks passed. Member D’s review is pending. |
 | 12 December 2026 | C02 | Replay and map acceptance passed. Ruff passed. The full suite passed with original Git line endings (89 passed, 2 D03 CLI skips). The Windows checkout converts A01's byte-checked fixture to CRLF. Member D's review is pending. |
 | 13 December 2026 | C02–C05 | Carried forward the team’s map and replay work. Added the inspector, service connection and evidence download. Fixture tests verify event boundaries, per-policy replay positions and archive identity. Real engine parity awaits A04. |
+| 13 December 2026 | C03–C07 | Verified the live fork, retry and replan displays, local Chrome sessions and CSV/ZIP parity. [Demo and open hosted checks](../contributions/C-prototype.md) |

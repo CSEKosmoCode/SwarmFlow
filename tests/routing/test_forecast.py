@@ -2,6 +2,7 @@ from dataclasses import replace
 
 import pytest
 
+from benchmarks.search_audit import earliest_arrival_ms
 from swarmflow.domain import (
     DecisionReason,
     EstimateKind,
@@ -97,6 +98,55 @@ def test_candidate_wait_uses_downstream_arrival_instead_of_decision_time(
     assert bypass.predicted_arrival_ms == direct.predicted_arrival_ms == 36_000
     assert bypass.edge_estimates[1].queue_eta_ms == 6_000
     assert bypass.edge_estimates[1].wait_ms == 0
+
+
+def test_closed_direction_drops_waiters_but_keeps_occupied_shared_slot(
+    make_fork_context,
+):
+    context = make_fork_context(direct_wait_ms=10_000)
+    gate = replace(
+        context.snapshot.gates[0],
+        waiters=(
+            ObservedWaiter(
+                move_token="reverse", edge_id="t-j", nominal_traversal_ms=24_000
+            ),
+        ),
+    )
+    context = replace(context, snapshot=replace(context.snapshot, gates=(gate,)))
+    direct = next(edge for edge in context.allowed_edges if edge.edge_id == "j-t")
+    assert QueueForecast(context).estimate(direct, 0).wait_ms == 34_000
+    closed = replace(
+        context,
+        allowed_edges=tuple(
+            edge for edge in context.allowed_edges if edge.edge_id != "t-j"
+        ),
+    )
+    assert QueueForecast(closed).estimate(direct, 0).wait_ms == 10_000
+
+
+@pytest.mark.parametrize(
+    ("closed", "expected_ms"),
+    [
+        ((), 36_000),
+        (("direct",), 36_000),
+        (("bypass",), 37_000),
+        (("direct", "bypass"), None),
+    ],
+)
+def test_fifo_audit_evaluates_each_leg_at_its_entry_time(
+    make_fork_context, closed, expected_ms
+):
+    context = make_fork_context(direct_wait_ms=13_000, closed_routes=closed)
+    # The second leg clears before the picker gets there at six seconds.
+    busy = GateObservation(
+        gate_id="gate-bypass-middle",
+        active_slots=(ObservedSlot(move_token="occupant", estimated_finish_ms=5_000),),
+    )
+    snapshot = replace(context.snapshot, gates=(*context.snapshot.gates, busy))
+    assert (
+        earliest_arrival_ms(QueueForecast(replace(context, snapshot=snapshot)))
+        == expected_ms
+    )
 
 
 @pytest.mark.parametrize(

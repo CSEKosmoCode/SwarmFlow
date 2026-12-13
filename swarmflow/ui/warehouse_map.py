@@ -18,6 +18,7 @@ def build_warehouse_map(
     nodes = {node.node_id: (node.x_mm / 1000, node.y_mm / 1000) for node in zone.nodes}
     capacities = {gate.gate_id: gate.capacity for gate in zone.gates}
     gate_sizes = Counter(edge.gate_id for edge in zone.edges)
+    directions = {(edge.from_node_id, edge.to_node_id) for edge in zone.edges}
     route = set(decision.edge_ids) if decision else set()
     figure = go.Figure()
     edge_points: dict[str, tuple[float, float]] = {}
@@ -30,8 +31,9 @@ def build_warehouse_map(
         dx, dy = end_x - start_x, end_y - start_y
         shared = gate_sizes[edge.gate_id] > 1
         distance = hypot(dx, dy)
-        # Opposing directions shift to opposite sides of the same gate centreline.
-        offset = min(0.18, distance / 10) / distance if shared and distance else 0
+        # Opposite arrows need separate space even when lanes use distinct gates.
+        opposing = (edge.to_node_id, edge.from_node_id) in directions
+        offset = min(0.18, distance / 10) / distance if opposing and distance else 0
         start_x, end_x = start_x - dy * offset, end_x - dy * offset
         start_y, end_y = start_y + dx * offset, end_y + dx * offset
         edge_points[edge.edge_id] = ((start_x + end_x) / 2, (start_y + end_y) / 2)
@@ -136,8 +138,8 @@ def build_warehouse_map(
         dragmode="pan",
         hovermode="closest",
         uirevision=zone.graph_digest,
-        legend={"orientation": "h"},
-        margin={"l": 12, "r": 12, "t": 12, "b": 12},
+        legend={"orientation": "h", "y": 1.04, "yanchor": "bottom"},
+        margin={"l": 12, "r": 12, "t": 44, "b": 12},
         height=350,
     )
     figure.update_xaxes(title="X (m)", constrain="domain", zeroline=False)

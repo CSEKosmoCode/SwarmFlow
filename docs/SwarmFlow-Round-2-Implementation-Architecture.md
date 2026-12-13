@@ -410,13 +410,20 @@ Use frozen dataclasses at policy boundaries and explicit JSON serialisation. Int
 | `ForecastSlot` | Route version, move token, picker and target, directed edge and gate, ETA to gate, expected duration, expiry time and acceptance sequence |
 | `RunResult` | Canonical run ID, workload/config digests, terminal status, typed event stream, order summaries, decisions, invariant report and aggregate metrics |
 
-Suggested service interface, with adapters importing the same functions.
+The CLI and dashboard share the following workload, simulation and export functions.
 
 ```python
-def generate_workload(zone: ZoneMap, scenario: ScenarioConfig, seed: int) -> WorkloadManifest: ...
-def run_wave(zone: ZoneMap, manifest: WorkloadManifest, config: RunConfig) -> RunResult: ...
-def compare_wave(zone: ZoneMap, manifest: WorkloadManifest, configs: tuple[RunConfig, ...]) -> PairedResult: ...
-def write_evidence(result: PairedResult, destination: Path) -> None: ...
+def generate_workload(
+    zone: ZoneMap, scenario: ScenarioConfig, seed: int
+) -> WorkloadManifest: ...
+def run_wave(
+    zone: ZoneMap, manifest: WorkloadManifest, config: RunConfig
+) -> RunResult: ...
+def compare_wave(
+    zone: ZoneMap, manifest: WorkloadManifest, configs: tuple[RunConfig, ...]
+) -> PairedResult: ...
+def write_evidence(result: RunResult | PairedResult, destination: Path) -> None: ...
+def build_evidence_zip(result: RunResult | PairedResult) -> bytes: ...
 ```
 
 ### Trace and exports
@@ -430,7 +437,9 @@ Use `{schema_version, run_id, seq, t_ms, type, payload}` as the event envelope. 
 - Snapshot delivered, snapshot suppressed and passage delivered.
 - Trail update, stale fallback and run termination.
 
-Include picker, order, target, edge or gate identifiers where needed to join events. `decisions.jsonl` can reference the detailed evidence by snapshot ID and include ordered candidates with edge path, predicted arrival, reasons, queue delay, commitment contributors and rank. Use compact projections for maps and traces in the UI. Keep canonical events complete in the export.
+Include picker, order, target, edge or gate identifiers where needed to join events. `decisions.jsonl` contains recommendations and holds from the canonical event stream. The recommendation's ordered candidates carry the edge path, predicted arrival or historical score, reasons, queue delay, commitment contributors and rank where applicable. Recommendations that sampled virtual walks include optional `sampling` counts for `attempted`, `completed` and `added_paths`. The [routing study](contributions/Routing-research.md) explains how to interpret them.
+
+The following abbreviated example illustrates the envelope. Use the [replay command](contributions/D-evaluation.md#decisions-to-inspect) to inspect measured events and the full candidate records.
 
 ```json
 {"schema_version":1,"run_id":"fork-example","seq":19,"t_ms":100000,"type":"RECOMMEND","payload":{"decision_id":"d-002","picker_id":"P02","node_id":"J","target_id":"T","policy":"swarm","reason":"EXPECTED_ARRIVAL_CONFLICT","observation_age_ms":0,"chosen_edge_ids":["j-east","east-north","north-t"],"predicted_route_ms":36000,"static_route_predicted_ms":48000}}

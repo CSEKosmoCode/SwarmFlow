@@ -30,7 +30,12 @@ from swarmflow.domain import (
     ZoneMap,
     canonical_json_bytes,
 )
-from swarmflow.fixtures import FixtureError, JsonObject, load_zone_map
+from swarmflow.fixtures import (
+    FixtureError,
+    JsonObject,
+    load_zone_map,
+    validate_workload,
+)
 from swarmflow.invariants import OrderSummary
 from swarmflow.metrics import WaveEvaluation, evaluate_wave
 from swarmflow.service import PairedResult, RunResult
@@ -46,16 +51,17 @@ def _csv(column_names: tuple[str, ...], rows: Iterable[dict[str, object]]) -> by
     return output.getvalue().encode("utf-8")
 
 
-def _config_record(config: RunConfig) -> dict[str, JsonValue]:
+def config_record(config: RunConfig) -> dict[str, JsonValue]:
+    """Serialize the resolved inputs identically in batch plans and run exports."""
     return {
         "schema_version": config.schema_version,
         "run_version": config.run_version,
         "policy_id": config.policy_id,
         "policy_version": config.policy_version,
         "routing_seed": config.routing_seed,
-        "parameters": config.parameters,
+        "parameters": dict(config.parameters),
         "source_revision": config.source_revision,
-        "runtime_versions": config.runtime_versions,
+        "runtime_versions": dict(config.runtime_versions),
     }
 
 
@@ -75,13 +81,15 @@ def _encode_evaluation(
     trace: WaveTrace,
     evaluation: WaveEvaluation,
 ) -> dict[str, bytes]:
-    event_log = b"".join(event.to_jsonl() for event in trace.events)
-    decisions = b"".join(
-        event.to_jsonl()
-        for event in trace.events
-        if event.type in (EventType.RECOMMEND, EventType.HOLD_ALERT)
-    )
-    config_bytes = canonical_json_bytes(_config_record(config))
+    events = BytesIO()
+    decisions = BytesIO()
+    for event in trace.events:
+        line = event.to_jsonl()
+        events.write(line)
+        if event.type in (EventType.RECOMMEND, EventType.HOLD_ALERT):
+            decisions.write(line)
+    event_log = events.getvalue()
+    config_bytes = canonical_json_bytes(config_record(config))
     metadata = {
         "schema_version": EVIDENCE_SCHEMA_VERSION,
         "run_id": trace.run_id,
@@ -123,7 +131,7 @@ def _encode_evaluation(
         "manifest.json": canonical_json_bytes(asdict(manifest)) + b"\n",
         "config.json": config_bytes + b"\n",
         "events.jsonl": event_log,
-        "decisions.jsonl": decisions,
+        "decisions.jsonl": decisions.getvalue(),
         "orders.csv": _csv(order_columns, order_rows),
         "metrics.csv": _csv(tuple(metric_row), (metric_row,)),
         "invariants.json": canonical_json_bytes(report) + b"\n",
@@ -242,8 +250,13 @@ def load_replay_inputs(
     """Load the exported workload exactly, without generating from its seed."""
     zone = load_zone_map(map_path)
     manifest = _load_manifest(manifest_path)
-    if manifest.map_digest != zone.graph_digest:
-        raise ValueError("The saved manifest belongs to a different map.")
+    try:
+        # A matching digest alone cannot establish that the clock will advance.
+        validate_workload(zone, manifest)
+    except (TypeError, ValueError) as error:
+        raise ValueError(
+            f"Invalid workload manifest {manifest_path}: {error}"
+        ) from error
     try:
         config = RunConfig(**_read_json_record(config_path))
     except (KeyError, TypeError, ValueError) as error:
@@ -257,7 +270,7 @@ def load_replay_inputs(
             "map_digest": zone.graph_digest,
             "manifest_digest": manifest.manifest_digest,
             "config_digest": sha256(
-                canonical_json_bytes(_config_record(config))
+                canonical_json_bytes(config_record(config))
             ).hexdigest(),
         }
         for name, digest in inputs.items():

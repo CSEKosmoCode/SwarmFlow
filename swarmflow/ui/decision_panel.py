@@ -86,6 +86,44 @@ def _candidate_row(candidate: Record, chosen: tuple[str, ...]) -> dict[str, str]
     }
 
 
+def _observed_arrival(
+    zone: ZoneMap,
+    decision: ReplayDecision,
+    accepted: Event | None,
+    events: Sequence[Event],
+) -> int | None:
+    if accepted is None:
+        return None
+    tokens = _strings(accepted.payload.get("move_tokens"))
+    target_edges = {
+        edge.edge_id
+        for edge in zone.edges
+        if edge.to_node_id == decision.target_node_id
+    }
+    for event in events:
+        if event.seq <= accepted.seq or event.type != EventType.GATE_EXIT:
+            continue
+        move = event.payload
+        if move.get("edge_id") not in target_edges:
+            continue
+        if (
+            move.get("move_token") in tokens
+            or move.get("decision_id") == decision.decision_id
+        ):
+            return event.t_ms
+        # Each junction creates new tokens. Follow the same assigned stop through
+        # replans, including the return to packing where line_index is null.
+        fields = ("picker_id", "order_id", "line_index", "target_id")
+        if all(
+            field in accepted.payload
+            and field in move
+            and move[field] == accepted.payload[field]
+            for field in fields
+        ):
+            return event.t_ms
+    return None
+
+
 def render_decision(
     zone: ZoneMap, decision: ReplayDecision, events: Sequence[Event]
 ) -> None:
@@ -107,6 +145,14 @@ def render_decision(
         {},
     )
     st.write(f"Reason · {_label(evidence.get('reason'))}")
+    if decision.response in (ResponseAction.DECLINE, ResponseAction.TIMEOUT):
+        st.warning(
+            "Recommendation declined"
+            if decision.response == ResponseAction.DECLINE
+            else "Response timed out"
+        )
+    elif evidence.get("reason") == DecisionReason.NO_PERMITTED_PATH:
+        st.warning("Route unavailable · waiting for a permitted path")
     age = evidence.get("observation_age_ms")
     st.caption(
         f"Observation age · {f'{age:,} ms' if type(age) is int else 'Unavailable'}"
@@ -120,7 +166,18 @@ def render_decision(
             f"Estimated travel time · {_seconds(evidence['predicted_route_ms'])} s"
         )
 
-    candidates = _records(evidence.get("candidates"))
+    # A later decline also emits a hold. Keep the original forecast visible.
+    recommendation = next(
+        (event.payload for event in linked if event.type == EventType.RECOMMEND),
+        evidence,
+    )
+    sampling = recommendation.get("sampling")
+    if isinstance(sampling, Mapping):
+        st.caption(
+            f"Virtual ants · {sampling['completed']}/{sampling['attempted']} walks reached the target"
+            f" · {sampling['added_paths']} new routes"
+        )
+    candidates = _records(recommendation.get("candidates"))
     if not candidates:
         candidates = tuple(
             candidate
@@ -139,13 +196,16 @@ def render_decision(
     else:
         st.caption("No candidate estimates recorded at this event.")
 
-    tokens = {
-        token
-        for event in linked
-        if event.type is EventType.DECISION_RESPONSE
-        and event.payload.get("action") == ResponseAction.ACCEPT
-        for token in _strings(event.payload.get("move_tokens"))
-    }
+    accepted = next(
+        (
+            event
+            for event in linked
+            if event.type == EventType.DECISION_RESPONSE
+            and event.payload.get("action") == ResponseAction.ACCEPT
+        ),
+        None,
+    )
+    tokens = _strings(accepted.payload.get("move_tokens")) if accepted else ()
 
     def matches_move(event: Event) -> bool:
         token = event.payload.get("move_token")
@@ -153,23 +213,16 @@ def render_decision(
             isinstance(token, str) and token in tokens
         )
 
-    target_edges = {
-        edge.edge_id
-        for edge in zone.edges
-        if edge.to_node_id == decision.target_node_id
-    }
-    # Only a linked physical exit can establish an observed arrival for this decision.
-    arrival = next(
+    arrival = _observed_arrival(zone, decision, accepted, events)
+    wait = next(
         (
-            event.t_ms
-            for event in events
-            if event.type is EventType.GATE_EXIT
-            and isinstance(edge_id := event.payload.get("edge_id"), str)
-            and edge_id in target_edges
-            and matches_move(event)
+            event.payload.get("queue_wait_ms")
+            for event in linked
+            if event.type in (EventType.GATE_ADMIT, EventType.GATE_CANCEL)
         ),
         None,
     )
+    st.caption(f"Measured first-gate wait (s) · {_seconds(wait)}")
     st.caption(
         f"Observed target arrival · {f'{_seconds(arrival)} s' if arrival is not None else 'Unavailable'}"
     )

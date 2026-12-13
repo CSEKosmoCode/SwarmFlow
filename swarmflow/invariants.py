@@ -151,6 +151,11 @@ class _Audit:
         self.moves: dict[str, _Move] = {}
         self.initial_moves: dict[str, tuple[DirectedEdge, int]] = {}
         self.used_tokens: set[str] = set()
+        self.pending_exits: dict[str, Event] = {}
+        self.observed_exits: dict[str, Event] = {}
+        self.snapshot: Event | None = None
+        self.completions: set[str] = set()
+        self.delivered: dict[str, Event] = {}
         self.occupancy: Counter[str] = Counter()
         self.closed_edges: set[str] = set()
         self.admitted_now: set[str] = set()
@@ -366,6 +371,14 @@ class _Audit:
             raise _InvalidEvent(
                 "Move token, directed edge and order must match their gate request"
             )
+        if (
+            event.type in (EventType.GATE_ADMIT, EventType.GATE_CANCEL)
+            and "queue_wait_ms" in event.payload
+        ):
+            _require(
+                _integer(event, "queue_wait_ms") == event.t_ms - move.request_at_ms,
+                "Reported queue wait differs from the measured interval",
+            )
         if event.type is EventType.GATE_QUEUE:
             _require(
                 move.entry_at_ms is None and not move.queued,
@@ -446,11 +459,81 @@ class _Audit:
         move.order.node_id = move.edge.to_node_id
         move.order.distance_mm += move.edge.length_mm
         self.occupancy[move.edge.gate_id] -= 1
+        self.pending_exits[token] = event
         self.remove_move(token, move)
 
     def remove_move(self, token: str, move: _Move) -> None:
         move.order.move_token = None
         del self.moves[token]
+
+    def heartbeat(self, event: Event) -> None:
+        # Suppression discards the whole interval. A later heartbeat cannot
+        # deliver its passages or let the policy learn from them.
+        self.snapshot = event
+        self.delivered.clear()
+        self.observed_exits = (
+            self.pending_exits if event.type is EventType.SNAPSHOT_DELIVERED else {}
+        )
+        self.pending_exits = {}
+
+    def passage(self, event: Event) -> None:
+        token = _text(event, "move_token")
+        completion = _text(event, "completion_id")
+        exit_event = self.observed_exits.get(token)
+        if (
+            exit_event is None
+            or self.snapshot is None
+            or completion in self.completions
+        ):
+            raise _InvalidEvent("Passage needs a unique exit in the delivered interval")
+        _require(
+            event.t_ms == self.snapshot.t_ms == _integer(event, "delivered_at_ms")
+            and _text(event, "snapshot_id") == _text(self.snapshot, "snapshot_id")
+            and exit_event.t_ms
+            == _integer(event, "exit_ms")
+            == _integer(event, "observed_at_ms"),
+            "Passage times or snapshot differ from the delivered exit",
+        )
+        for field in (
+            "edge_id",
+            "gate_id",
+            "target_id",
+            "queue_arrival_ms",
+            "entry_ms",
+        ):
+            _require(
+                event.payload.get(field) == exit_event.payload.get(field),
+                f"Passage differs from exit on {field}",
+            )
+        del self.observed_exits[token]
+        self.completions.add(completion)
+        self.delivered[completion] = event
+
+    def trail_update(self, event: Event) -> None:
+        # Older hand-authored traces predate the delivery and completion fields.
+        if self.snapshot is None and "completion_id" not in event.payload:
+            return
+        passage = self.delivered.pop(_text(event, "completion_id"), None)
+        if passage is None or event.t_ms != passage.t_ms:
+            raise _InvalidEvent("Trail update needs a unique delivered passage")
+        for field in (
+            "snapshot_id",
+            "move_token",
+            "edge_id",
+            "gate_id",
+            "target_id",
+            "observed_at_ms",
+            "delivered_at_ms",
+        ):
+            _require(
+                event.payload.get(field) == passage.payload.get(field),
+                f"Trail update differs from passage on {field}",
+            )
+        _require(
+            _integer(event, "observed_ms")
+            == _integer(passage, "exit_ms") - _integer(passage, "queue_arrival_ms"),
+            "Trail duration differs from the measured passage",
+        )
 
     def decision(self, event: Event) -> None:
         order = self.active_order(event)
@@ -498,6 +581,12 @@ class _Audit:
                     self.service(event)
                 case EventType.CLOSURE | EventType.REOPEN:
                     self.topology(event)
+                case EventType.SNAPSHOT_DELIVERED | EventType.SNAPSHOT_SUPPRESSED:
+                    self.heartbeat(event)
+                case EventType.PASSAGE_DELIVERED:
+                    self.passage(event)
+                case EventType.TRAIL_UPDATE:
+                    self.trail_update(event)
                 case (
                     EventType.GATE_REQUEST
                     | EventType.GATE_QUEUE

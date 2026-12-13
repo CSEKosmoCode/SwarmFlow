@@ -163,25 +163,36 @@ The diagram shows import direction. D composes the engine and B’s policy. Duri
 | Service → dashboard and CLI | D → C, team | `RunResult`, `PairedResult`, evidence writers and useful validation errors | Same public service calls from UI and CLI. D owns result assembly and metadata. C uses the result as read-only data |
 | Evidence → report | D → A, B, C and judges | Map/manifest/config, checks, CSV metrics, events, decisions, runtime and digests | Archive files carry enough data to reproduce the run. One encoder serves ZIP and CLI export |
 
-A01 can use a small typed interface like this. These are planned signatures and v1 names, subject to the team’s first contract review.
+The integrated [policy factory](../swarmflow/policies.py) and [service](../swarmflow/service.py) use these interfaces. The service passes the zone and workload digest for each run.
 
 ```python
 class PolicySession(Protocol):
     def decide(self, context: DecisionContext) -> Decision: ...
     def apply_notice(self, notice: PolicyNotice) -> tuple[PolicyTrace, ...]: ...
 
+
 # A owns the simulation entry point.
-def simulate_wave(zone: ZoneMap, manifest: WorkloadManifest,
-                  config: RunConfig, policy: PolicySession) -> WaveTrace: ...
+def simulate_wave(
+    zone: ZoneMap, manifest: WorkloadManifest, config: RunConfig, policy: PolicySession
+) -> WaveTrace: ...
+
 
 # B constructs fresh policy memory for this run.
-def make_policy(config: RunConfig, manifest_digest: str) -> PolicySession: ...
+def create_policy(
+    config: RunConfig,
+    *,
+    zone: ZoneMap | None = None,
+    manifest_digest: str | None = None,
+) -> PolicySession: ...
+
 
 # D exposes the established application API to Streamlit and CLI.
-def run_wave(zone: ZoneMap, manifest: WorkloadManifest,
-             config: RunConfig) -> RunResult: ...
-def compare_wave(zone: ZoneMap, manifest: WorkloadManifest,
-                 configs: tuple[RunConfig, ...]) -> PairedResult: ...
+def run_wave(
+    zone: ZoneMap, manifest: WorkloadManifest, config: RunConfig
+) -> RunResult: ...
+def compare_wave(
+    zone: ZoneMap, manifest: WorkloadManifest, configs: tuple[RunConfig, ...]
+) -> PairedResult: ...
 ```
 
 ### Ownership of commitments, observations and replay

@@ -143,27 +143,29 @@ def _require_nonnegative_int(name: str, value: int) -> None:
 
 
 def _freeze_json_value(value: JsonValue) -> JsonValue:
-    if isinstance(value, Mapping):
-        return _freeze_json_mapping(value)
-    if isinstance(value, (list, tuple)):
-        return tuple(_freeze_json_value(item) for item in value)
+    # The leaves of snapshots and candidate records are already immutable.
     if value is None or isinstance(value, (str, bool, int, float)):
         return value
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze_json_value(item) for item in value) if value else ()
+    if isinstance(value, Mapping):
+        return _freeze_json_mapping(value)
     raise TypeError(f"Unsupported JSON value: {type(value).__name__}")
 
 
 def _freeze_json_mapping(payload: Mapping[str, JsonValue]) -> Mapping[str, JsonValue]:
-    if not isinstance(payload, Mapping) or any(
-        not isinstance(key, str) for key in payload
-    ):
+    if not isinstance(payload, (dict, Mapping)):
         raise TypeError("Expected a JSON object with string keys")
-    return MappingProxyType(
-        {key: _freeze_json_value(value) for key, value in payload.items()}
-    )
+    frozen = {}
+    for key, value in payload.items():
+        if not isinstance(key, str):
+            raise TypeError("Expected a JSON object with string keys")
+        frozen[key] = _freeze_json_value(value)
+    return MappingProxyType(frozen)
 
 
 def _encode_mapping(value: object) -> dict[str, JsonValue]:
-    if isinstance(value, Mapping):
+    if isinstance(value, (MappingProxyType, Mapping)):
         return dict(value)
     raise TypeError(f"Unsupported JSON value: {type(value).__name__}")
 
@@ -453,6 +455,15 @@ class RouteCandidate:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class SamplingStats:
+    """Count virtual walks before deduplication and new paths after it."""
+
+    attempted: int
+    completed: int
+    added_paths: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Decision:
     decision_id: str
     request_id: str
@@ -465,6 +476,7 @@ class Decision:
     observation_age_ms: int | None = None
     candidates: tuple[RouteCandidate, ...] = ()
     policy_version: int = 1
+    sampling: SamplingStats | None = None
 
     def __post_init__(self) -> None:
         kind = DecisionKind(self.kind)

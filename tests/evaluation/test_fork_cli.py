@@ -3,17 +3,16 @@ import hashlib
 import json
 import subprocess
 import sys
+from io import BytesIO
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
+from streamlit.testing.v1 import AppTest
 
-from swarmflow import simulator
+from swarmflow.domain import PolicyId
 
 ROOT = Path(__file__).resolve().parents[2]
-pytestmark = pytest.mark.skipif(
-    not callable(getattr(simulator, "simulate_wave", None)),
-    reason="A04 supplies the full-wave simulator for the real fork run",
-)
 
 
 def run_cli(*args: str) -> None:
@@ -33,7 +32,7 @@ def run_cli(*args: str) -> None:
     assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
 
 
-def run_static_fork(output_path: Path) -> None:
+def run_fork(output_path: Path, policy: PolicyId) -> None:
     run_cli(
         "run",
         "--scenario",
@@ -41,7 +40,7 @@ def run_static_fork(output_path: Path) -> None:
         "--seed",
         "101",
         "--policy",
-        "static",
+        policy,
         "--out",
         str(output_path),
     )
@@ -49,7 +48,7 @@ def run_static_fork(output_path: Path) -> None:
 
 def test_static_fork_completes_an_order_and_exports_a_decision(tmp_path):
     output_path = tmp_path / "fork"
-    run_static_fork(output_path)
+    run_fork(output_path, PolicyId.STATIC)
 
     with (output_path / "orders.csv").open(encoding="utf-8", newline="") as handle:
         orders = list(csv.DictReader(handle))
@@ -71,13 +70,12 @@ def test_static_fork_completes_an_order_and_exports_a_decision(tmp_path):
     assert timestamps == sorted(timestamps)
 
 
-def test_repeated_and_replayed_static_fork_have_the_same_canonical_event_digest(
-    tmp_path,
-):
+@pytest.mark.parametrize("policy", [PolicyId.STATIC, PolicyId.SWARM])
+def test_repeat_replay_and_dashboard_export_match_the_cli(tmp_path, policy):
     first = tmp_path / "first"
     second = tmp_path / "second"
-    run_static_fork(first)
-    run_static_fork(second)
+    run_fork(first, policy)
+    run_fork(second, policy)
 
     first_events = (first / "events.jsonl").read_bytes()
     second_events = (second / "events.jsonl").read_bytes()
@@ -105,3 +103,14 @@ def test_repeated_and_replayed_static_fork_have_the_same_canonical_event_digest(
         str(replay),
     )
     assert (replay / "events.jsonl").read_bytes() == first_events
+
+    app = AppTest.from_file(ROOT / "app.py", default_timeout=15).run()
+    app.multiselect(key="policies_input").set_value([policy])
+    app.button[0].click().run()
+    assert not app.exception and not app.error
+    result, archive = app.session_state.run_output
+    assert result.evaluation.metrics.valid_for_comparison
+    with ZipFile(BytesIO(archive)) as bundle:
+        assert set(bundle.namelist()) == {path.name for path in first.iterdir()}
+        for name in bundle.namelist():
+            assert bundle.read(name) == (first / name).read_bytes()

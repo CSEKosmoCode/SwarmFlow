@@ -35,12 +35,12 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 
 | Task | Status | Evidence | Next action | Blocker | Handoff |
 |---|---|---|---|---|---|
-| D01 | Not assessed | — | Publish the owned-path scaffold and first green shared environment check. | — | — |
-| D02 | Verified | [Metric reducer](../../swarmflow/metrics.py) and [evidence checks](../../tests/evaluation/test_metrics_evidence.py) | Confirm the trace fields with A and the displayed statuses with C before the first D03 run. | Simulator trace integration pending | [D02 handoff](#d02-handoff) |
-| D03 | Implemented | [Service and CLI tests](../../tests/evaluation/test_cli_service.py) | Capture a completed static fork wave and share its trace and command with C and B. | A04 full-wave entry point | [Service handoff](#d03-service-handoff) |
-| D04 | Implemented | [Evidence exporter](../../swarmflow/evidence.py) and [full-wave CLI checks](../../tests/evaluation/test_fork_cli.py) | Capture the real repeated-run and replay digest, then compare it with the dashboard. | A04 for the CLI and C04 for the dashboard | [Replay and export handoff](#d04-replay-and-export-handoff) |
-| D05 | Not assessed | — | Record the frozen revision, 80 manifest digests and full planned 400-run matrix. | — | — |
-| D06 | Not assessed | — | Preserve failed runs and compute valid paired results from verified exports. | — | — |
+| D01 | In progress | [CI workflow](../../.github/workflows/ci.yml) and [locked environment](../../requirements-dev.txt) | Confirm write-enabled account assignments and required checks. | Owner handles unconfirmed | [Setup](../../README.md#run-the-checks) |
+| D02 | Verified | [Metric reducer](../../swarmflow/metrics.py) and [evidence checks](../../tests/evaluation/test_metrics_evidence.py) | Review the independent order-level check with A and visible statuses with C. | — | [D02 handoff](#d02-handoff) |
+| D03 | Verified | [Service and CLI tests](../../tests/evaluation/test_cli_service.py) | Use the verified sampling keys when freezing the release. | — | [Service handoff](#d03-service-handoff) |
+| D04 | Verified | [Full-wave CLI and Streamlit parity](../../tests/evaluation/test_fork_cli.py) | C to repeat on the deployed revision. | — | [Replay and export handoff](#d04-replay-and-export-handoff) |
+| D05 | Implemented | [Versioned suites](../../benchmarks/suites.py) and [development results](../contributions/D-evaluation.md#development-results) | Freeze the reviewed integration, then record its clean SHA and plan. | Local changes remain uncommitted | [Batch commands](../../README.md#evaluate-the-routing-policies) |
+| D06 | In progress | [Batch runner](../../benchmarks/batch.py), [reports](../../benchmarks/reports.py) and [failure checks](../../tests/evaluation/test_batch.py) | Execute and independently audit all 400 held-out waves. | D05 release freeze | [Evidence guide](../contributions/D-evaluation.md#reading-the-evidence) |
 | D07 | Not assessed | — | Reconcile report and demo claims with actual evidence and the final release revision. | — | — |
 | D08 | Not assessed | — | Verify folder access and obtain the official submission acknowledgement. | — | — |
 
@@ -110,7 +110,7 @@ The [hand-checked trace](../../tests/evaluation/fixtures/d02-hand-check.jsonl) i
 
 The CLI calls `run_wave(zone, manifest, config)` and `compare_wave(zone, manifest, configs)`, the service entry points for dashboard integration. Load a scenario with `load_scenario` and resolve one manifest with `generate_workload`. Every policy gets a fresh session. Each result carries the resolved input, raw trace and D02 evaluation. A comparison retains the same manifest for every run.
 
-The service expects A04 to expose `simulate_wave(zone, manifest, config, policy) -> WaveTrace`. The static fork command and evidence paths are in the [README](../../README.md#run-and-reproduce-a-wave).
+The integrated service calls A04's `simulate_wave` and passes the workload digest to B's policy factory. Both swarm modes share sampling keys and resolved parameters. The [static fork command](../../README.md#run-and-reproduce-a-wave) produced `wave-f956ee7a132592bae9e7` with one completed order, no invariant issues and a 52 s cycle. Event 5 recommends the direct edge in `decision:P01:d1`.
 
 ### D04 · Reproducibility and exports
 
@@ -124,7 +124,7 @@ The service expects A04 to expose `simulate_wave(zone, manifest, config, policy)
 
 `build_evidence_zip(result)` returns in-memory bytes from the same encoder as the CLI directory. A policy folder contains `zone_map.json`, `manifest.json`, `config.json`, `events.jsonl`, `decisions.jsonl`, `orders.csv`, `metrics.csv`, `invariants.json` and `run_metadata.json`. A paired export includes an aggregate metrics CSV and shared map and workload at its root.
 
-Replay reads the saved inputs. The metadata stores the canonical event SHA-256 and the map, manifest and configuration digests. Tests use the D02 authored trace to check the replay input round trip, byte equality between export formats and preservation of incomplete evidence. CI runs the real static fork and its replay when A04 is present.
+Replay verifies the saved inputs and records the executing build. The static seed-101 fork event SHA-256 was `6eacc794bac9b786ac9f098697a0adfd25d729dc8d1d7c4f8f6463e7cc180556`. The local Streamlit ZIP matched all nine CLI files. CI exercises fresh runs, replay and local dashboard exports for static and SwarmFlow. Use the original build for older adaptive exports that predate workload-specific sampling and resolved settings.
 
 ### D05 · Batch suite and freeze
 
@@ -170,3 +170,5 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 |---|---|---|
 | 11 December 2026 | D02 | Verified metric units, event joins, failed-wave evidence, and deterministic file contents with authored traces. A and C review remains open. |
 | 13 December 2026 | D03–D04 | Implemented and locally checked the service, CLI and portable evidence with the authored trace. Live static acceptance and dashboard parity still need the integrated engine. |
+| 13 December 2026 | D03–D06 | Integrated the simulator locally. Two development passes matched all 120 event digests. Corrected the walking target to an inclusive ceiling and verified all 1,085 file hashes on the second pass. The held-out preview enumerated 80 manifests and 400 waves, with zero reserved waves executed. |
+| 13 December 2026 | D02–D06 | Repeated all 120 default waves with matching hashes, checked the 24 s development trial and reproduced 24 search audits. See [development evidence](../contributions/D-evaluation.md). Held-out execution remains pending. |
