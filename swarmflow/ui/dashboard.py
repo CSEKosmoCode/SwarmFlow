@@ -10,6 +10,7 @@ from swarmflow.evidence import build_evidence_zip
 from swarmflow.fixtures import generate_workload, load_scenario
 from swarmflow.policies import AVAILABLE_POLICY_IDS
 from swarmflow.service import SimulatorUnavailable, compare_wave, run_wave
+from swarmflow.ui.benchmark_panel import render_benchmark
 from swarmflow.ui.results import render_results
 
 SCENARIO_LABELS = {
@@ -65,14 +66,15 @@ def render_run_form() -> RunSettings | None:
     )
     with st.form("run_setup"):
         case_id = None
+        seed_input, policy_input = st.columns([1, 2])
         if scenario_id == ScenarioId.FORK_DEMO:
-            case_id = st.selectbox(
+            case_id = seed_input.selectbox(
                 "Routing fork case",
                 tuple(FORK_CASES),
                 format_func=FORK_CASES.__getitem__,
                 key="case_input",
             )
-        seed = st.number_input(
+        seed = seed_input.number_input(
             "Workload seed",
             min_value=MIN_SEED,
             max_value=MAX_SEED,
@@ -82,14 +84,18 @@ def render_run_form() -> RunSettings | None:
             help="Reuse a seed to reproduce the same synthetic workload.",
             required=True,
         )
-        policy_ids = st.multiselect(
+        policy_ids = policy_input.multiselect(
             "Routing policies",
             options=available,
             default=tuple(policy for policy in DEFAULT_POLICIES if policy in available),
             format_func=POLICY_LABELS.__getitem__,
             key="policies_input",
         )
-        st.caption("Static shortest distance is the comparison baseline.")
+        policy_input.caption("Static shortest distance is the comparison baseline.")
+        if scenario_id == ScenarioId.FORK_DEMO:
+            policy_input.caption(
+                "Try Bypass opportunity to see when a longer walk gets a picker there sooner."
+            )
         submitted = st.form_submit_button("Run comparison", type="primary")
 
     if not submitted:
@@ -139,7 +145,9 @@ def submit_run(settings: RunSettings) -> None:
             )
             archive = build_evidence_zip(result)
     except SimulatorUnavailable:
-        st.session_state.run_error = "Simulation service unavailable. This build needs the A04 order loop to run a wave."
+        st.session_state.run_error = (
+            "Simulation service unavailable. Check the installation and try again."
+        )
         return
     except (ValueError, OSError) as error:
         st.session_state.run_error = str(error)
@@ -151,6 +159,9 @@ def submit_run(settings: RunSettings) -> None:
     for key in tuple(st.session_state):
         if key == "result_policy" or key.startswith("result_replay_"):
             del st.session_state[key]
+    # Reset the browser's selection as well as Python's cached replay state.
+    if len(settings.policy_ids) > 1:
+        st.session_state.result_policy = settings.policy_ids[0]
 
 
 def render_run_status() -> None:
@@ -178,13 +189,16 @@ def render_run_status() -> None:
 
 
 def render_dashboard() -> None:
-    st.set_page_config(page_title="SwarmFlow", layout="centered")
+    st.set_page_config(page_title="SwarmFlow", layout="wide")
     st.title("SwarmFlow", anchor=False)
     st.caption("Synthetic warehouse data")
     st.write("Compare picking routes under aisle congestion and closures.")
 
-    submitted = render_run_form()
-    if submitted is not None:
-        submit_run(submitted)
-
-    render_run_status()
+    live, benchmark = st.tabs(["Live comparison", "Held-out results"])
+    with live:
+        submitted = render_run_form()
+        if submitted is not None:
+            submit_run(submitted)
+        render_run_status()
+    with benchmark:
+        render_benchmark(SCENARIO_LABELS, POLICY_LABELS)

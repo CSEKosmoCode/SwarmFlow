@@ -2,10 +2,10 @@
 # SwarmFlow Member A progress tracker
 
 **Role** Simulator and warehouse domain
-**Assigned teammate** Add name and GitHub handle
+**Assigned teammate** Member A
 **Integration reviewer** Member B
 **Last reviewed** 13 December 2026 · Local verification
-**Done** 0/8
+**Done** 6/8
 
 Deliver the synthetic zone, deterministic event clock, physical gate authority and policy-visible observations. Give B a policy context, D a measured trace and C stable IDs.
 
@@ -17,7 +17,7 @@ Deliver the synthetic zone, deterministic event clock, physical gate authority a
 
 Start a work session by checking this ledger and the current plan entry for your task. Finish by recording a narrow evidence link, current status, next action and any dependency or handoff. Author only your member file. If an expected dependency changed, record the risk or ask its owner for an update in your own ledger.
 
-Use one working copy. If the file is in your team's project branch, keep updates there. For work using the shared document directly, update that document in place. Initial statuses are **Not assessed** because implementation evidence has yet to be checked.
+Use one working copy. If the file is in your team's project branch, keep updates there. For work using the shared document directly, update that document in place. Use **Done** for evidenced technical handoffs. Individual claim approval and external release checks are recorded separately in the [release ledger](../submission/Release-checks.md).
 
 | Status | When to use |
 |---|---|
@@ -35,14 +35,14 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 
 | Task | Status | Evidence | Next action | Blocker | Handoff |
 |---|---|---|---|---|---|
-| A01 | Verified | [Domain contracts](../../swarmflow/domain.py) and [contract tests](../../tests/simulator/test_domain.py) | Confirm the field names and join keys with B, C and D before merging. | Consumer review pending | [A01 handoff](#a01-handoff) |
-| A02 | Verified | [Fixture loader](../../swarmflow/fixtures.py) and [fixture tests](../../tests/simulator/test_fixtures.py) | Use the fork and fixed workload to exercise the A03 gate and clock path. | — | [A02 handoff](#a02-handoff) |
-| A03 | Verified | [Clock and movement tests](../../tests/simulator/test_simulator.py) and [gate trace](../../tests/simulator/fixtures/a03-gate-trace.jsonl) | Review the integrated closure example with the team. | — | [A03 handoff](#a03-handoff) |
-| A04 | Verified | [Full wave entry point](../../swarmflow/simulator.py) and [order lifecycle tests](../../tests/simulator/test_wave.py) | Share the real static trace with D and C. | — | [Simulator handoff](../contributions/A-simulation.md) |
-| A05 | Verified | [Observation feed](../../swarmflow/observations.py) and [delivery tests](../../tests/simulator/test_wave.py) | Confirm delivered-event joins in the release build. | — | [Development audit](../contributions/A-simulation.md#development-audit) |
-| A06 | Verified | [Exception tests](../../tests/simulator/test_wave.py) and [closure evidence](../contributions/A-simulation.md#reproduce-the-closure-case) | Review the real trace with B. | — | [Simulator handoff](../contributions/A-simulation.md) |
-| A07 | Verified | [Five-scenario development audit](../contributions/A-simulation.md#development-audit) | Repeat the development audit on the frozen release build. | Release freeze | [Simulator handoff](../contributions/A-simulation.md) |
-| A08 | Implemented | [Demonstration notes and real event IDs](../contributions/A-simulation.md) | Rehearse and capture the same case on the frozen release commit. | Frozen release build | [Simulator handoff](../contributions/A-simulation.md) |
+| A01 | Verified | [Domain contracts](../../swarmflow/domain.py) and [contract tests](../../tests/simulator/test_domain.py) | Confirm consumer sign-off on the shared fields. | B, C and D confirmation | [A01 handoff](#a01-handoff) |
+| A02 | Done | [Fixture loader](../../swarmflow/fixtures.py) and [fixture tests](../../tests/simulator/test_fixtures.py) | — | — | [A02 handoff](#a02-handoff) |
+| A03 | Done | [Clock and movement tests](../../tests/simulator/test_simulator.py) and [gate trace](../../tests/simulator/fixtures/a03-gate-trace.jsonl) | — | — | [A03 handoff](#a03-handoff) |
+| A04 | Done | [Full wave entry point](../../swarmflow/simulator.py) and [order lifecycle tests](../../tests/simulator/test_wave.py) | — | — | [Simulator handoff](../contributions/A-simulation.md) |
+| A05 | Done | [Observation feed](../../swarmflow/observations.py) and [delivery tests](../../tests/simulator/test_wave.py) | — | — | [Development audit](../contributions/A-simulation.md#development-audit) |
+| A06 | Done | [Exception tests](../../tests/simulator/test_wave.py) and [closure evidence](../contributions/A-simulation.md#reproduce-the-closure-case) | — | — | [Simulator handoff](../contributions/A-simulation.md) |
+| A07 | Done | [Frozen physical checks](../contributions/A-simulation.md#frozen-physical-checks) and [Held-out results](../contributions/D-evaluation.md#held-out-results) | — | — | [Held-out results](../contributions/D-evaluation.md#held-out-results) |
+| A08 | Verified | [Frozen physical checks](../contributions/A-simulation.md#frozen-physical-checks) | Approve the model assumptions and rehearse the frozen closure explanation. | Member A review | [Recording cues](../submission/Demo-script.md) |
 
 ## Owned paths
 
@@ -163,3 +163,4 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 | 11 December 2026 | A03 | Verified phase ordering, FIFO, opposing capacity, closure timing and policy intent visibility. The gate excerpt is ready for consumer review. |
 | 13 December 2026 | A04–A08 | Ran full waves through D03, verified observation suppression and closure recovery, and repeated 25 development case-policy combinations with matching event bytes and passing invariants. Captured the seed-101 in-flight event IDs for the team. |
 | 13 December 2026 | A05–A07 | Verified shared replay validation, heartbeat suppression, measured waits and passage joins on the integrated development matrix. [Audit record](../contributions/A-simulation.md#development-audit) |
+| 13 December 2026 | A01–A08 | Checked all 80 shared workloads and the signed-out local replay. The closure run shows cancellation, a permitted detour and the original occupant exiting. [Release checks](../submission/Release-checks.md) |

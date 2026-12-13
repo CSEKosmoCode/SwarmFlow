@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 import streamlit as st
 
-from swarmflow.domain import Event, EventType, ResponseAction, ZoneMap
+from swarmflow.domain import DecisionReason, Event, EventType, ResponseAction, ZoneMap
 from swarmflow.replay import project_frame
 from swarmflow.ui.decision_panel import render_decision
 from swarmflow.ui.warehouse_map import build_warehouse_map, describe_picker
@@ -48,7 +48,8 @@ def render_replay(
         st.session_state[picker_key] = events[index - 1].payload.get("picker_id")
         st.session_state[decision_key] = None
 
-    index = st.selectbox(
+    timeline, picker_column, decision_column = st.columns([2, 1, 1])
+    index = timeline.selectbox(
         "Playback event",
         range(len(events) + 1),
         index=min(st.session_state.get(position_key, initial_index), len(events)),
@@ -71,14 +72,20 @@ def render_replay(
         args=(index + 1,),
         key=f"{key}_next",
     )
-    next_index = next(
-        (
-            i + 1
-            for i in range(index, len(events))
-            if events[i].type in (EventType.RECOMMEND, EventType.HOLD_ALERT)
-        ),
-        None,
-    )
+    # Navigate by recorded events. The map and inspector still see only the
+    # prefix through the chosen event, even when a later shortcut is available.
+    next_index = None
+    upcoming = {}
+    for i in range(index, len(events)):
+        item = events[i]
+        if item.type in (EventType.RECOMMEND, EventType.HOLD_ALERT):
+            if next_index is None:
+                next_index = i + 1
+            # The stale notice precedes the recommendation containing its route.
+            if item.payload.get("reason") == DecisionReason.STALE_STATIC_FALLBACK:
+                upcoming.setdefault(EventType.STALE_FALLBACK, i + 1)
+        if item.type in (EventType.CLOSURE, EventType.REOPEN, EventType.HOLD_ALERT):
+            upcoming.setdefault(item.type, i + 1)
     controls.button(
         "Next decision",
         disabled=next_index is None,
@@ -86,6 +93,22 @@ def render_replay(
         args=(next_index,),
         key=f"{key}_next_decision",
     )
+    for kind, label in (
+        (EventType.CLOSURE, "Next closure"),
+        (EventType.REOPEN, "Next reopening"),
+        (EventType.STALE_FALLBACK, "Next stale reading"),
+        (EventType.HOLD_ALERT, "Next hold"),
+    ):
+        destination = upcoming.get(kind)
+        if destination is not None:
+            controls.button(
+                label,
+                on_click=jump_to_decision
+                if kind in (EventType.STALE_FALLBACK, EventType.HOLD_ALERT)
+                else set_position,
+                args=(destination,),
+                key=f"{key}_{kind.value}",
+            )
     event = events[index - 1] if index else None
     frame = project_frame(zone, events, event.seq if event else None)
     if not events:
@@ -108,7 +131,7 @@ def render_replay(
             and st.session_state[picker_key] not in pickers
         ):
             del st.session_state[picker_key]
-        picker_id = st.selectbox("Picker", tuple(pickers), key=picker_key)
+        picker_id = picker_column.selectbox("Picker", tuple(pickers), key=picker_key)
         decisions = {
             decision.decision_id: decision
             for decision in reversed(frame.decisions)
@@ -117,7 +140,7 @@ def render_replay(
         if decisions:
             if st.session_state.get(decision_key) not in (None, *decisions):
                 del st.session_state[decision_key]
-            decision_id = st.selectbox(
+            decision_id = decision_column.selectbox(
                 "Decision",
                 (None, *decisions),
                 format_func=lambda decision_id: decision_id or "Latest for picker",
@@ -134,7 +157,8 @@ def render_replay(
                 st.session_state[picker_key] = picker
                 break
 
-    st.plotly_chart(
+    map_column, inspector = st.columns([1, 1.15])
+    map_column.plotly_chart(
         build_warehouse_map(zone, frame, picker_id, decision),
         key=chart_key,
         on_select=select_picker,
@@ -143,12 +167,15 @@ def render_replay(
         alt="Warehouse map with directed edges, closures, pickers and the selected decision path.",
     )
     if picker_id is not None:
-        st.write(f"{picker_id} | {describe_picker(pickers[picker_id], zone)}")
+        map_column.write(f"{picker_id} | {describe_picker(pickers[picker_id], zone)}")
     if decision is not None:
         response = (
             f" | {RESPONSE_LABELS[decision.response]}" if decision.response else ""
         )
-        st.subheader(f"{decision.decision_id}{response}", anchor=False)
-        st.caption("Route | " + (" > ".join(decision.edge_ids) or "No route recorded"))
-        st.caption(f"Target | {decision.target_node_id or 'Unavailable'}")
-        render_decision(zone, decision, events[:index])
+        with inspector:
+            st.subheader(f"{decision.decision_id}{response}", anchor=False)
+            st.caption(
+                "Route | " + (" > ".join(decision.edge_ids) or "No route recorded")
+            )
+            st.caption(f"Target | {decision.target_node_id or 'Unavailable'}")
+            render_decision(zone, decision, events[:index])

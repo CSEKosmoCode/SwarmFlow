@@ -2,6 +2,10 @@
 
 CyberPirates’ NEXUS 2026 Ideathon Round 2 project for congestion-aware routing in manual warehouse picking.
 
+Start with the [reviewer guide](docs/submission/Reviewer-README.md), [five-page report](docs/submission/SwarmFlow-Report.pdf) and [release checks](docs/submission/Release-checks.md). The prototype runs locally. All data and measured results are synthetic.
+
+Across 20 peak workloads, SwarmFlow reduced queue waiting by **69.24%** and cycle time by **4.81%** against static shortest distance, with **1.34%** more walking. These are median paired changes. Removing trail weighting tied on all four peak medians. [See the comparison and its limits](docs/contributions/D-evaluation.md#held-out-results).
+
 ## Start here
 
 | If you need to… | Open |
@@ -29,7 +33,7 @@ python -m pytest
 python -m streamlit run app.py
 ```
 
-Select **Routing fork**, **Bypass opportunity · 20 s wait** and **Run comparison**. In the SwarmFlow replay, compare the 36 s bypass with the 44 s direct forecast. **Next decision** follows the recorded choices. Download the ZIP for the inputs and events or the CSV for measured results. The [reviewer walkthrough](docs/contributions/C-prototype.md) includes the peak and closure examples.
+Select **Routing fork**, **Bypass opportunity · 20 s wait** and **Run comparison**. In the SwarmFlow replay, compare the 36 s bypass with the 44 s direct forecast. **Next decision** follows the recorded choices. Use the event shortcuts to inspect a closure, reopening, hold or stale fallback when present. **Held-out results** compares the frozen experiment with each baseline separately from the current live run. Download the ZIP for the inputs and events or the CSV for measured results. The [reviewer walkthrough](docs/contributions/C-prototype.md) includes the peak and closure examples.
 
 ## Run and reproduce a wave
 
@@ -51,14 +55,15 @@ An incomplete or failed wave, an invariant violation, or a replay digest mismatc
 
 ## Evaluate the routing policies
 
-Run the development suite and preview the held-out inputs without executing them.
+Inspect the [recorded inputs](docs/submission/heldout_v1/plan.json) and [paired results](docs/submission/heldout_v1/paired_summary.csv) without running a batch. To check the snapshot, run the first command below. The other two run development and preview the evaluation plan.
 
 ```bash
+(cd docs/submission/heldout_v1 && sha256sum --check checksums.sha256)
 python -m swarmflow.cli batch --suite development_v1 --workers 4 --out runs/development-v1
 python -m swarmflow.cli batch --suite heldout_v1 --plan-only --out runs/heldout-plan
 ```
 
-The development suite uses seeds 101–106. The held-out suite reserves 1001–1020 for normal, peak, closure and sparse observations. After reviewing the development results and freezing a clean Python 3.12 release candidate, run the 400 waves outside CI.
+The development suite uses seeds 101–106. The held-out study used seeds 1001–1020 on normal, peak, closure and sparse workloads. To reproduce all 400 waves outside CI, use the clean [measured revision](https://github.com/CSEKosmoCode/SwarmFlow/tree/ab30ced9b610d2b38ea0a85f9665a16bc374f652) and locked Python 3.12 environment. Reserve new seeds for confirmation if these results inform further tuning.
 
 ```bash
 python -m swarmflow.cli batch --suite heldout_v1 --workers 4 --out runs/heldout-v1

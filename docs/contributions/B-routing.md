@@ -37,3 +37,13 @@ The [service](../../swarmflow/service.py) resolves [policy defaults](../../swarm
 When a directed edge closes after the last observation, the forecast drops waiters for that direction. Already occupied slots still drain, including on a shared gate. The [FIFO tests](../../tests/routing/test_forecast.py) also cover a downstream gate that clears while the picker walks toward it.
 
 The [routing study](Routing-research.md) connects the ant-inspired mechanism to the literature and measures its influence at identical decisions. Use the [paired development runs](D-evaluation.md#development-results) to assess movement, waiting and throughput. The five policy definitions and the tie rules are unchanged.
+
+## Frozen decisions and counterexamples
+
+The held-out [plan](../submission/heldout_v1/plan.json) preserves the defaults above. In the 20 s fork, SwarmFlow run `wave-e8acd827b1de37667c26` records recommendation, acceptance and publication at events 5–7. Event 15 completes the first edge. Event 19 delivers a reward of 1 at 6 s. The edge score decays toward its floor and then increases by the reward. Event 66 confirms the original target arrival at 36 s.
+
+On peak seed 1001, SwarmFlow run `wave-968acb0d87426984f899`, inspect event 808, `decision:P03:d14`. At 167.601 s the sampled route to PACK uses the P04 projection `P04:r15:m2` in its forecast and predicts 221.601 s. The shortest-distance candidate includes `P02:r17:m2` and predicts 237.735 s. Event 1089 confirms the chosen arrival. The alternative is a forecast only.
+
+Peak seed 1009 is a counterexample. The mean cycle was 153.604 s for SwarmFlow and 152.064 s for live queue routing. In SwarmFlow run `wave-7d33d1d2c66a18758d56`, P01 on order `o-017` walked 120 m and waited 28.174 s. Event 3091 alone admits the picker after 21.882 s on the A3 middle gate. In live run `wave-30dd5975d9d45508e00e`, the same order walked 108 m with no wait. Earlier decisions changed dispatch times, so this comparison cannot isolate a single cause.
+
+[Matched peak outcomes](D-evaluation.md#held-out-results) support using queue information. They do not establish a median gain from trail weighting. Keep the simpler live policy as a serious option for shadow evaluation.

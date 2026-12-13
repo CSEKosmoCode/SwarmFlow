@@ -26,3 +26,11 @@ The table shows the current local wave. The four cards show the selected policy'
 On 13 December 2026, two isolated local Chrome sessions opened the dashboard at 1366 × 900 and 390 × 844. Both ran the clear fork, rendered a map and advanced to the second decision. The mobile session downloaded the ZIP and CSV. Their metrics bytes matched. The comparison table can scroll horizontally on a phone. The cards wrap into two rows.
 
 A signed-out hosted test on the frozen release is still pending. Check the public link from a fresh browser, run normal and peak waves plus an exception, compare a downloaded hash with that build's CLI, and keep the same revision available locally for the demo. Record the deployment revision and URL with the result before sharing it.
+
+## Project-file handoff
+
+The team selected the brief’s source-sharing option. Use the [reviewer guide](../submission/Reviewer-README.md) and [timed demo transcript](../submission/Demo-script.md). The public link opens the measured revision. The packaged project adds the screen layout, event shortcuts and frozen study used in the recording. This package runs locally.
+
+- **Next closure** and **Next reopening** seek actual control events. **Next hold** and **Next stale reading** focus the affected picker. For sparse seed 1001 choose SwarmFlow, then the first stale shortcut to show P04's recommendation at event 281.
+- **Held-out results** reads the checked study independently of the live controls. Each median change uses matched seed ratios. Targets apply only to the peak comparison with static routing. If the study is absent or its checksums fail, the live service remains usable.
+- In two concurrent signed-out local Chrome profiles, the 1366 × 900 session stayed on closure event 18 while the 390 × 844 session replayed the bypass at event 5. The phone ZIP and CSV agreed and its SwarmFlow event stream matched the CLI. During recording, all three default policies on peak 1001 exported the same event bytes as the frozen batch.

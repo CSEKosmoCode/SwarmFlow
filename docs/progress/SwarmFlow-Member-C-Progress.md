@@ -2,10 +2,10 @@
 # SwarmFlow Member C progress tracker
 
 **Role** Reviewer experience and hosting
-**Assigned teammate** Add name and GitHub handle
+**Assigned teammate** Member C
 **Integration reviewer** Member D
 **Last reviewed** 13 December 2026 · Local verification
-**Done** 0/8
+**Done** 5/8
 
 Connect Streamlit and Plotly to the shared real service. Give a signed-out reviewer a live run, event replay, decision explanation and exact evidence download.
 
@@ -17,7 +17,7 @@ Connect Streamlit and Plotly to the shared real service. Give a signed-out revie
 
 Start a work session by checking this ledger and the current plan entry for your task. Finish by recording a narrow evidence link, current status, next action and any dependency or handoff. Author only your member file. If an expected dependency changed, record the risk or ask its owner for an update in your own ledger.
 
-Use one working copy. If the file is in your team's project branch, keep updates there. For work using the shared document directly, update that document in place. Initial statuses are **Not assessed** because implementation evidence has yet to be checked.
+Use one working copy. If the file is in your team's project branch, keep updates there. For work using the shared document directly, update that document in place. Use **Done** for evidenced technical handoffs. Individual claim approval and external release checks are recorded separately in the [release ledger](../submission/Release-checks.md).
 
 | Status | When to use |
 |---|---|
@@ -35,14 +35,14 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 
 | Task | Status | Evidence | Next action | Blocker | Handoff |
 |---|---|---|---|---|---|
-| C01 | Verified | [Streamlit app](../../app.py) and [UI tests](../../tests/ui/test_run_setup.py) | Use the agreed fork IDs and A01 events for the C02 map and playback. | — | [C01 handoff](#c01-handoff) |
-| C02 | Verified | [Replay projection](../../swarmflow/replay.py) and [UI tests](../../tests/ui/test_replay.py) | Use the selected decision ID to connect candidate evidence in C03. | — | [C02 handoff](#c02-handoff) |
-| C03 | Verified | [Decision inspector](../../swarmflow/ui/decision_panel.py) and [dashboard tests](../../tests/ui/test_dashboard_results.py) | Rehearse the peak 101 decision with B. | — | [Decision handoff](#c03-decision-handoff) |
-| C04 | Verified | [Dashboard adapter](../../swarmflow/ui/dashboard.py) and [CLI parity test](../../tests/ui/test_dashboard_results.py) | Repeat the live CLI parity check on the deployed revision. | — | [Service handoff](#c04-service-handoff) |
-| C05 | Implemented | [Results and download](../../swarmflow/ui/results.py) and [archive tests](../../tests/ui/test_dashboard_results.py) | Connect the frozen comparison once its measurements are available. | D06 held-out results | [Evidence handoff](#c05-evidence-handoff) |
-| C06 | Not assessed | — | Verify a signed-out live run and record the deployment revision. | — | — |
-| C07 | In progress | [Local browser checks](../contributions/C-prototype.md#local-verification-and-release-checks) | Repeat the [local checks](../contributions/C-prototype.md) on the hosted release and rehearse the fallback. | C06 deployment and release freeze | — |
-| C08 | Not assessed | — | Open the final reviewer link and package independently before D submits. | — | — |
+| C01 | Done | [Streamlit app](../../app.py) and [UI tests](../../tests/ui/test_run_setup.py) | — | — | [C01 handoff](#c01-handoff) |
+| C02 | Done | [Replay projection](../../swarmflow/replay.py) and [UI tests](../../tests/ui/test_replay.py) | — | — | [C02 handoff](#c02-handoff) |
+| C03 | Done | [Decision inspector](../../swarmflow/ui/decision_panel.py) and [dashboard tests](../../tests/ui/test_dashboard_results.py) | — | — | [Decision handoff](#c03-decision-handoff) |
+| C04 | Done | [Dashboard adapter](../../swarmflow/ui/dashboard.py) and [CLI parity test](../../tests/ui/test_dashboard_results.py) | — | — | [Service handoff](#c04-service-handoff) |
+| C05 | Done | [Frozen panel](../../swarmflow/ui/benchmark_panel.py), [snapshot tests](../../tests/ui/test_heldout.py) and [Browser checks](../contributions/C-prototype.md#project-file-handoff) | — | — | [Reviewer guide](../submission/Reviewer-README.md) |
+| C06 | Blocked | [Reviewer guide](../submission/Reviewer-README.md) | Use the project-file submission. A hosted claim would require deployment and signed-out execution. | No hosted app | [Browser checks](../contributions/C-prototype.md#project-file-handoff) |
+| C07 | Verified | [Browser checks](../contributions/C-prototype.md#project-file-handoff) and [Recording cues](../submission/Demo-script.md) | Have another member independently open the packaged project. | Teammate check | [Reviewer guide](../submission/Reviewer-README.md) |
+| C08 | Blocked | [Release checks](../submission/Release-checks.md) | Open all three shared items signed out. Check video playback and the source link. | Final folder link | [Reviewer guide](../submission/Reviewer-README.md) |
 
 ## Owned paths
 
@@ -157,3 +157,4 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 | 12 December 2026 | C02 | Replay and map acceptance passed. Ruff passed. The full suite passed with original Git line endings (89 passed, 2 D03 CLI skips). The Windows checkout converts A01's byte-checked fixture to CRLF. Member D's review is pending. |
 | 13 December 2026 | C02–C05 | Carried forward the team’s map and replay work. Added the inspector, service connection and evidence download. Fixture tests verify event boundaries, per-policy replay positions and archive identity. Real engine parity awaits A04. |
 | 13 December 2026 | C03–C07 | Verified the live fork, retry and replan displays, local Chrome sessions and CSV/ZIP parity. [Demo and open hosted checks](../contributions/C-prototype.md) |
+| 13 December 2026 | C01–C08 | Verified simultaneous phone and laptop sessions, event focus, real downloads and the local demo. The brief permits project files. No cloud deployment is claimed. [Release checks](../submission/Release-checks.md) |

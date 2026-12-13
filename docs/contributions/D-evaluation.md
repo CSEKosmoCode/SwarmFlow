@@ -2,7 +2,7 @@
 
 ## Scope and reproduction
 
-These results describe synthetic **development** workloads on the local build based on `9dcd424` with uncommitted review changes. The runtime was CPython 3.12.16 with the locked development dependencies. The held-out experiment is pending a clean release revision. The dirty revision marker identifies the base commit only.
+These results describe synthetic **development** workloads on the local build based on `9dcd424` with uncommitted review changes. The runtime was CPython 3.12.16 with the locked development dependencies. The separate [held-out results](#held-out-results) use clean revision `ab30ced`. The dirty revision marker identifies the base commit only.
 
 ```bash
 python -m swarmflow.cli batch --suite development_v1 --workers 4 --out runs/development-v1
@@ -73,11 +73,11 @@ For `throughput_ceiling_orders_per_hour`, each picker can start the next assigne
 | 105 | 134.380 | 0.8969 | 102.900 | 1.1215 |
 | 106 | 138.341 | 0.9067 | 97.732 | 1.1126 |
 
-To reproduce the ratios, filter the batch `metrics.csv` to valid `peak` rows with `policy_id=static`. Divide each row's bounds by its measured `pick_cycle_time_s` and `throughput_orders_per_hour`, respectively. Take the median of each ratio column. The throughput ceiling ratio is 1.1254. A 10% throughput improvement remains possible under this bound. It was achieved on two seeds. The held-out limits must be calculated from those workloads separately.
+To reproduce the ratios, filter the batch `metrics.csv` to valid `peak` rows with `policy_id=static`. Divide each row's bounds by its measured `pick_cycle_time_s` and `throughput_orders_per_hour`, respectively. Take the median of each ratio column. The throughput ceiling ratio is 1.1254. A 10% throughput improvement remains possible under this bound. It was achieved on two seeds. The held-out bounds below use their own 20 workloads.
 
 ## Verification record
 
-The [boundary tests](../../tests/evaluation/test_batch.py) check the inclusive walking ceiling at 1.05× and above it. The current `paired_summary.csv` matches the corrected earlier report byte for byte, with SHA-256 `96e3bf80f2bfee7df7493ceaa7d3ea4f865dc34dd99cfaa1dbce074848d8bd61`.
+The [boundary tests](../../tests/evaluation/test_batch.py) check the inclusive walking ceiling at 1.05× and above it. The development `paired_summary.csv` matches the corrected earlier report byte for byte, with SHA-256 `96e3bf80f2bfee7df7493ceaa7d3ea4f865dc34dd99cfaa1dbce074848d8bd61`.
 
 The latest development batch passed all 1,085 file checksums. Two runs of the default configuration reproduced all 120 event digests. Relative to the earlier build, recommendations from ant sampling now include an optional `sampling` object. Removing only that object for the regression check recovered every earlier event digest. Keep the original files intact and use the recorded digest from the build being replayed. A run ID alone does not identify the source revision.
 
@@ -100,3 +100,49 @@ python -m swarmflow.cli replay --map "$run/zone_map.json" \
 ```
 
 A detour in the diagnostics means the chosen route differs from the permitted shortest-distance candidate. Distinct alternatives count the additional paths in each recommendation. The batch sums `ant_attempts`, `completed_ant_walks` and `new_ant_paths` separately. The first two include duplicate walks. The third counts unique additions beyond the deterministic candidates at each decision. The [routing study](Routing-research.md) compares these candidates with constant weights and the earliest FIFO arrival.
+
+## Held-out results
+
+The clean [engine revision](https://github.com/CSEKosmoCode/SwarmFlow/tree/ab30ced9b610d2b38ea0a85f9665a16bc374f652) ran the [frozen plan](../submission/heldout_v1/plan.json) on CPython 3.12.16. The preview matched the execution plan. Four scenarios × 20 seeds × five policies yielded [400 valid waves](../submission/heldout_v1/coverage.csv), no failures, no incomplete runs and no invariant issues. Each group shared a manifest. The 9,600 order completions include repetitions across policies.
+
+All 3,605 batch file digests passed. An independent reduction checked per-order dispatch, return, wait, distance and hold, recomputed throughput from release to last return, and checked 2,240 [matched rows](../submission/heldout_v1/pairs.csv) and 112 [summaries](../submission/heldout_v1/paired_summary.csv) against the [metrics](../submission/heldout_v1/metrics.csv). The published directory contains five compact files and their own checksums. The raw event logs remain in the local evidence archive. Paths in the metrics CSV resolve from its `heldout/` directory.
+
+Each figure below is the median of 20 per-seed ratios, minus one. Lower is better except for throughput. An improvement against static can come from current queues, forecasts or candidate search. Only the constant-trail comparison removes just the trail weights.
+
+| Scenario | Baseline | Cycle | Queue wait | Orders/hour | Walk |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Normal | Static | −3.88% | −82.79% | +4.08% | +0.79% |
+| Peak | Static | −4.81% | −69.24% | +6.79% | +1.34% |
+| Closure | Static | −4.71% | −69.26% | +6.18% | +1.55% |
+| Sparse | Static | −4.10% | −60.22% | +4.69% | +1.22% |
+| Peak | Live queue | −0.98% | −12.02% | +0.98% | −0.40% |
+| Peak | Historical ant trails | −7.43% | −71.74% | +9.26% | +1.06% |
+| Peak | SwarmFlow without trails | 0.00% | 0.00% | 0.00% | 0.00% |
+
+### Original peak thresholds
+
+The first two columns of measurements are separate medians. Differences use candidate minus static within each seed. The median difference can differ from subtracting the first two columns.
+
+| Measure | Static | SwarmFlow | Median difference [min, max] | Target | Seeds meeting it |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cycle s/order | 154.64 | 146.57 | −7.45 [−15.10, −2.50] | ≤0.85× | 0/20 |
+| Queue s/order | 14.07 | 4.38 | −9.20 [−18.10, −4.30] | ≤0.80× | 20/20 |
+| Orders/hour | 86.40 | 90.94 | +5.74 [+0.74, +10.31] | ≥1.10× | 2/20 |
+| Walk m/order | 119.25 | 120.50 | +1.50 [+0.50, +3.00] | ≤1.05× | 20/20 |
+
+For each peak seed, divide the static row’s free-flow cycle floor and throughput ceiling by their corresponding measured values. The medians are 0.9111× and 1.1060× respectively. The 15% cycle reduction exceeds the best possible routing-only median reduction of 8.9%. The throughput target remained possible under the optimistic bound. Both original targets were missed.
+
+Compared with live queue routing, peak cycle improved on 14 seeds, tied on three and worsened on three. Against the constant-trail variant the counts were one, 17 and two. The [two trace examples](B-routing.md#frozen-decisions-and-counterexamples) show both a successful forecast and a worse wave. The data justify measuring queue delays and bypass feasibility at a site before proposing operational use. They give no measured financial benefit or evidence that a warehouse should deploy trail weighting.
+
+### Reproduce peak 1001
+
+Use a fresh directory. The CLI run and replay below reproduce exactly the event bytes for `wave-968acb0d87426984f899` on the measured build. Build metadata can differ in a working copy or extracted ZIP.
+
+```bash
+run=runs/check-peak-1001
+python -m swarmflow.cli run --scenario peak --seed 1001 --policy swarm --out "$run"
+python -m swarmflow.cli replay --map "$run/zone_map.json" \
+  --manifest "$run/manifest.json" --config "$run/config.json" \
+  --expect-events-sha256 5d0e470f72e5764e5f7fefd11d4408d40142705e3b6d394263dc40ef3ed19be8 \
+  --out runs/check-peak-1001-replay
+```

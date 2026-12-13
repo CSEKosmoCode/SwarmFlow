@@ -69,15 +69,15 @@ def _candidate_row(candidate: Record, chosen: tuple[str, ...]) -> dict[str, str]
     kind = candidate.get("estimate_kind")
     rank = candidate.get("rank")
     return {
-        "Route": " → ".join(path) or "Unavailable",
         "Chosen": "Yes" if path and path == chosen else "—",
+        "Forecast arrival (s)": _seconds(candidate.get("predicted_arrival_ms")),
+        "Estimated wait (s)": _edge_total(edges, "wait_ms"),
+        "Estimated walk (s)": _edge_total(edges, "walk_ms"),
+        "Route": " → ".join(path) or "Unavailable",
         "Rank": str(rank) if type(rank) is int else "—",
         "Estimate": ESTIMATE_LABELS.get(kind, _label(kind))
         if isinstance(kind, str)
         else "Unavailable",
-        "Forecast arrival (s)": _seconds(candidate.get("predicted_arrival_ms")),
-        "Estimated walk (s)": _edge_total(edges, "walk_ms"),
-        "Estimated wait (s)": _edge_total(edges, "wait_ms"),
         "Used intent tokens": ", ".join(tokens) or "—",
         "Historical score (unitless)": f"{score:g}"
         if type(score) in (float, int)
@@ -188,6 +188,20 @@ def render_decision(
             )
         )
     if candidates:
+        chosen = next(
+            (c for c in candidates if _strings(c.get("edge_ids")) == decision.edge_ids),
+            {},
+        )
+        shortest = next(
+            (c for c in candidates if c.get("reason") == "SHORTEST_DISTANCE_SEED"),
+            {},
+        )
+        eta = chosen.get("predicted_arrival_ms")
+        direct_eta = shortest.get("predicted_arrival_ms")
+        if type(eta) is int and type(direct_eta) is int and eta < direct_eta:
+            st.info(
+                f"Forecast arrival is {(direct_eta - eta) / 1000:g} s earlier than on the shortest walk."
+            )
         st.dataframe(
             [_candidate_row(candidate, decision.edge_ids) for candidate in candidates],
             hide_index=True,

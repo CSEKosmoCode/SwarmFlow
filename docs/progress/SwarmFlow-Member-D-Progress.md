@@ -2,10 +2,10 @@
 # SwarmFlow Member D progress tracker
 
 **Role** Evaluation and release
-**Assigned teammate** Add name and GitHub handle
+**Assigned teammate** Member D
 **Integration reviewer** Member C
 **Last reviewed** 13 December 2026 · Local verification
-**Done** 0/8
+**Done** 3/8
 
 Compose simulator and policies through the service and CLI. Own canonical outputs, KPI reduction, paired tests, CI, release facts and submission verification.
 
@@ -17,7 +17,7 @@ Compose simulator and policies through the service and CLI. Own canonical output
 
 Start a work session by checking this ledger and the current plan entry for your task. Finish by recording a narrow evidence link, current status, next action and any dependency or handoff. Author only your member file. If an expected dependency changed, record the risk or ask its owner for an update in your own ledger.
 
-Use one working copy. If the file is in your team's project branch, keep updates there. For work using the shared document directly, update that document in place. Initial statuses are **Not assessed** because implementation evidence has yet to be checked.
+Use one working copy. If the file is in your team's project branch, keep updates there. For work using the shared document directly, update that document in place. Use **Done** for evidenced technical handoffs. Individual claim approval and external release checks are recorded separately in the [release ledger](../submission/Release-checks.md).
 
 | Status | When to use |
 |---|---|
@@ -35,14 +35,14 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 
 | Task | Status | Evidence | Next action | Blocker | Handoff |
 |---|---|---|---|---|---|
-| D01 | In progress | [CI workflow](../../.github/workflows/ci.yml) and [locked environment](../../requirements-dev.txt) | Confirm write-enabled account assignments and required checks. | Owner handles unconfirmed | [Setup](../../README.md#run-the-checks) |
-| D02 | Verified | [Metric reducer](../../swarmflow/metrics.py) and [evidence checks](../../tests/evaluation/test_metrics_evidence.py) | Review the independent order-level check with A and visible statuses with C. | — | [D02 handoff](#d02-handoff) |
-| D03 | Verified | [Service and CLI tests](../../tests/evaluation/test_cli_service.py) | Use the verified sampling keys when freezing the release. | — | [Service handoff](#d03-service-handoff) |
-| D04 | Verified | [Full-wave CLI and Streamlit parity](../../tests/evaluation/test_fork_cli.py) | C to repeat on the deployed revision. | — | [Replay and export handoff](#d04-replay-and-export-handoff) |
-| D05 | Implemented | [Versioned suites](../../benchmarks/suites.py) and [development results](../contributions/D-evaluation.md#development-results) | Freeze the reviewed integration, then record its clean SHA and plan. | Local changes remain uncommitted | [Batch commands](../../README.md#evaluate-the-routing-policies) |
-| D06 | In progress | [Batch runner](../../benchmarks/batch.py), [reports](../../benchmarks/reports.py) and [failure checks](../../tests/evaluation/test_batch.py) | Execute and independently audit all 400 held-out waves. | D05 release freeze | [Evidence guide](../contributions/D-evaluation.md#reading-the-evidence) |
-| D07 | Not assessed | — | Reconcile report and demo claims with actual evidence and the final release revision. | — | — |
-| D08 | Not assessed | — | Verify folder access and obtain the official submission acknowledgement. | — | — |
+| D01 | In progress | [CI workflow](../../.github/workflows/ci.yml) and [locked environment](../../requirements-dev.txt) | Use the role review matrix. Configure automatic review routing only with confirmed handles. | Role-only assignments | [Release checks](../submission/Release-checks.md) |
+| D02 | Verified | [Metric reducer](../../swarmflow/metrics.py) and [evidence checks](../../tests/evaluation/test_metrics_evidence.py) | Confirm field and status sign-off with A and C. | Member confirmation | [D02 handoff](#d02-handoff) |
+| D03 | Done | [Service and CLI tests](../../tests/evaluation/test_cli_service.py) | — | — | [Service handoff](#d03-service-handoff) |
+| D04 | Verified | [Full-wave CLI and Streamlit parity](../../tests/evaluation/test_fork_cli.py) | Attach the example and schema to the team issue if one is opened. | No parent issue linked | [Replay and export handoff](#d04-replay-and-export-handoff) |
+| D05 | Done | [Frozen plan](../submission/heldout_v1/plan.json) and [suites](../../benchmarks/suites.py) | — | — | [Held-out results](../contributions/D-evaluation.md#held-out-results) |
+| D06 | Done | [Coverage](../submission/heldout_v1/coverage.csv) and [paired results](../submission/heldout_v1/paired_summary.csv) | — | — | [Held-out results](../contributions/D-evaluation.md#held-out-results) |
+| D07 | Implemented | [Report](../submission/SwarmFlow-Report.pdf), [Reviewer guide](../submission/Reviewer-README.md) and [Recording cues](../submission/Demo-script.md) | Collect four domain approvals and identify the final reviewed release. | Approvals and release tag | [Release checks](../submission/Release-checks.md) |
+| D08 | Blocked | [Release checks](../submission/Release-checks.md) | Verify Drive permissions with C and retain a portal receipt after authorised submission. | Folder access and submission authority | [Release checks](../submission/Release-checks.md) |
 
 ## Owned paths
 
@@ -172,3 +172,4 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 | 13 December 2026 | D03–D04 | Implemented and locally checked the service, CLI and portable evidence with the authored trace. Live static acceptance and dashboard parity still need the integrated engine. |
 | 13 December 2026 | D03–D06 | Integrated the simulator locally. Two development passes matched all 120 event digests. Corrected the walking target to an inclusive ceiling and verified all 1,085 file hashes on the second pass. The held-out preview enumerated 80 manifests and 400 waves, with zero reserved waves executed. |
 | 13 December 2026 | D02–D06 | Repeated all 120 default waves with matching hashes, checked the 24 s development trial and reproduced 24 search audits. See [development evidence](../contributions/D-evaluation.md). Held-out execution remains pending. |
+| 13 December 2026 | D01–D08 | The clean ab30ced study passed all 400 waves. Verified the five-page PDF, local source package, replay, video and raw archive. External submission remains open. [Release checks](../submission/Release-checks.md) |
