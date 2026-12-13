@@ -1,13 +1,14 @@
-"""Run, compare, or replay a warehouse scenario from the command line."""
+"""Run, compare, replay, or benchmark synthetic warehouse scenarios."""
 
 import argparse
-import subprocess
 import sys
 from collections.abc import Sequence
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
-from platform import python_implementation, python_version
 
+from benchmarks.batch import run_batch
+from benchmarks.suites import Suite
 from swarmflow.domain import RunConfig, ScenarioId
 from swarmflow.evidence import load_replay_inputs, write_evidence
 from swarmflow.fixtures import generate_workload, load_scenario
@@ -65,29 +66,23 @@ def _parser() -> argparse.ArgumentParser:
     for argument in ("--map", "--manifest", "--config", "--out"):
         replay.add_argument(argument, type=Path, required=True)
     replay.add_argument("--expect-events-sha256", type=_event_digest)
+
+    batch = commands.add_parser(
+        "batch", help="evaluate a versioned suite on paired workloads"
+    )
+    batch.add_argument("--suite", type=Suite, choices=tuple(Suite), required=True)
+    batch.add_argument(
+        "--out", type=Path, required=True, help="fresh evidence directory"
+    )
+    batch.add_argument(
+        "--workers", type=int, default=1, help="parallel workloads (default: 1)"
+    )
+    batch.add_argument(
+        "--plan-only",
+        action="store_true",
+        help="save workload digests and configs without running waves",
+    )
     return parser
-
-
-def _source_revision() -> str | None:
-    root = Path(__file__).resolve().parent.parent
-    try:
-        revision = subprocess.check_output(
-            ["git", "rev-parse", "HEAD"],
-            cwd=root,
-            text=True,
-            stderr=subprocess.DEVNULL,
-            timeout=5,
-        ).strip()
-        dirty = subprocess.check_output(
-            ["git", "status", "--porcelain"],
-            cwd=root,
-            text=True,
-            stderr=subprocess.DEVNULL,
-            timeout=5,
-        ).strip()
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return f"{revision}-dirty" if dirty else revision
 
 
 def _execute(args: argparse.Namespace) -> RunResult | PairedResult:
@@ -95,19 +90,18 @@ def _execute(args: argparse.Namespace) -> RunResult | PairedResult:
         zone, manifest, config = load_replay_inputs(
             args.map, args.manifest, args.config
         )
-        return run_wave(zone, manifest, config)
+        # A replay describes the build that actually executed it.
+        return run_wave(
+            zone, manifest, replace(config, source_revision=None, runtime_versions={})
+        )
 
     zone, scenario = load_scenario(args.scenario, case_id=args.case)
     manifest = generate_workload(zone, scenario, args.seed)
-    source_revision = _source_revision()
-    runtime = {"python": python_version(), "implementation": python_implementation()}
     policy_ids = (args.policy,) if args.command == "run" else args.policies
     configs = tuple(
         RunConfig(
             policy_id=policy_id,
             routing_seed=args.seed if args.routing_seed is None else args.routing_seed,
-            source_revision=source_revision,
-            runtime_versions=runtime,
         )
         for policy_id in policy_ids
     )
@@ -119,6 +113,10 @@ def _execute(args: argparse.Namespace) -> RunResult | PairedResult:
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.command == "batch":
+            return run_batch(
+                args.suite, args.out, plan_only=args.plan_only, workers=args.workers
+            )
         result = _execute(args)
         write_evidence(result, args.out)
     except (ValueError, OSError, SimulatorUnavailable) as error:

@@ -1,12 +1,16 @@
 """Shared application entry points for one wave or a paired policy comparison."""
 
+import subprocess
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
+from pathlib import Path
+from platform import python_implementation, python_version
 
 from swarmflow import simulator as simulator_module
 from swarmflow.domain import (
     RUN_VERSION,
     SCHEMA_VERSION,
+    PolicyId,
     PolicySession,
     RunConfig,
     WaveTrace,
@@ -15,6 +19,7 @@ from swarmflow.domain import (
 )
 from swarmflow.metrics import WaveEvaluation, evaluate_wave
 from swarmflow.policies import AVAILABLE_POLICY_IDS, create_policy
+from swarmflow.policy_defaults import resolve_defaults
 
 type WaveSimulator = Callable[
     [ZoneMap, WorkloadManifest, RunConfig, PolicySession], WaveTrace
@@ -38,6 +43,42 @@ class RunResult:
 class PairedResult:
     manifest: WorkloadManifest
     runs: tuple[RunResult, ...]
+
+
+def source_revision() -> str | None:
+    root = Path(__file__).resolve().parent.parent
+    try:
+        revision = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"],
+            cwd=root,
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        ).strip()
+        dirty = subprocess.check_output(
+            ["git", "status", "--porcelain"],
+            cwd=root,
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return f"{revision}-dirty" if dirty else revision
+
+
+def resolve_config(config: RunConfig) -> RunConfig:
+    """Use the same explicit routing parameters for simulation, export and replay."""
+    parameters = config.parameters
+    if config.policy_id != PolicyId.STATIC:
+        parameters = asdict(resolve_defaults(config))
+    return replace(
+        config,
+        parameters=parameters,
+        source_revision=config.source_revision or source_revision(),
+        runtime_versions=config.runtime_versions
+        or {"python": python_version(), "implementation": python_implementation()},
+    )
 
 
 def _resolve_simulator() -> WaveSimulator:
@@ -73,7 +114,9 @@ def _run_wave(
     config: RunConfig,
     engine: WaveSimulator,
 ) -> RunResult:
-    policy = create_policy(config, zone=zone)
+    config = resolve_config(config)
+    # Both swarm modes must draw from the same workload-specific random stream.
+    policy = create_policy(config, zone=zone, manifest_digest=manifest.manifest_digest)
     trace = engine(zone, manifest, config, policy)
     return RunResult(
         zone, manifest, config, trace, evaluate_wave(zone, manifest, trace)

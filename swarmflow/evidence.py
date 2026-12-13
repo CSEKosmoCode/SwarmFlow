@@ -46,16 +46,17 @@ def _csv(column_names: tuple[str, ...], rows: Iterable[dict[str, object]]) -> by
     return output.getvalue().encode("utf-8")
 
 
-def _config_record(config: RunConfig) -> dict[str, JsonValue]:
+def config_record(config: RunConfig) -> dict[str, JsonValue]:
+    """Serialize the resolved inputs identically in batch plans and run exports."""
     return {
         "schema_version": config.schema_version,
         "run_version": config.run_version,
         "policy_id": config.policy_id,
         "policy_version": config.policy_version,
         "routing_seed": config.routing_seed,
-        "parameters": config.parameters,
+        "parameters": dict(config.parameters),
         "source_revision": config.source_revision,
-        "runtime_versions": config.runtime_versions,
+        "runtime_versions": dict(config.runtime_versions),
     }
 
 
@@ -81,7 +82,7 @@ def _encode_evaluation(
         for event in trace.events
         if event.type in (EventType.RECOMMEND, EventType.HOLD_ALERT)
     )
-    config_bytes = canonical_json_bytes(_config_record(config))
+    config_bytes = canonical_json_bytes(config_record(config))
     metadata = {
         "schema_version": EVIDENCE_SCHEMA_VERSION,
         "run_id": trace.run_id,
@@ -257,7 +258,7 @@ def load_replay_inputs(
             "map_digest": zone.graph_digest,
             "manifest_digest": manifest.manifest_digest,
             "config_digest": sha256(
-                canonical_json_bytes(_config_record(config))
+                canonical_json_bytes(config_record(config))
             ).hexdigest(),
         }
         for name, digest in inputs.items():

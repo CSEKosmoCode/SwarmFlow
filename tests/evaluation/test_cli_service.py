@@ -1,14 +1,15 @@
 import csv
 import json
-from dataclasses import replace
+from dataclasses import asdict, replace
 from io import BytesIO
 from zipfile import ZipFile
 
 import pytest
 
-from swarmflow import cli, policies, service, simulator
+from swarmflow import cli, service, simulator
 from swarmflow.domain import Event, EventType, PolicyId, RunConfig, RunStatus
 from swarmflow.evidence import build_evidence_zip, load_replay_inputs, write_evidence
+from swarmflow.policy_defaults import DEFAULTS
 
 
 def _run_args(out):
@@ -41,7 +42,7 @@ def _file_contents(directory):
 def hand_check_cli(monkeypatch, hand_check_scenario):
     zone, scenario, trace = hand_check_scenario
     monkeypatch.setattr(cli, "load_scenario", lambda *args, **kwargs: (zone, scenario))
-    monkeypatch.setattr(cli, "_source_revision", lambda: "test-revision")
+    monkeypatch.setattr(service, "source_revision", lambda: "test-revision")
     monkeypatch.setattr(simulator, "simulate_wave", lambda *args: trace, raising=False)
 
 
@@ -98,6 +99,18 @@ def test_replay_digest_mismatch_preserves_evidence(hand_check_cli, tmp_path, cap
     assert _file_contents(first) == _file_contents(replay)
 
 
+def test_replay_reports_the_executing_revision(hand_check_cli, tmp_path, monkeypatch):
+    original, replay = tmp_path / "original", tmp_path / "replay"
+    assert cli.main(_run_args(original)) == 0
+    monkeypatch.setattr(service, "source_revision", lambda: "new-revision")
+    assert cli.main(_replay_args(original, replay)) == 0
+    metadata = json.loads((replay / "run_metadata.json").read_bytes())
+    assert metadata["source_revision"] == "new-revision"
+    assert (original / "events.jsonl").read_bytes() == (
+        replay / "events.jsonl"
+    ).read_bytes()
+
+
 @pytest.mark.parametrize(
     ("filename", "key", "message"),
     [
@@ -132,18 +145,17 @@ def test_compare_reuses_one_workload_with_independent_sessions(
         return trace
 
     monkeypatch.setattr(simulator, "simulate_wave", simulate, raising=False)
-    # A second factory lets the comparison contract be exercised before B03 lands.
-    monkeypatch.setitem(
-        policies._POLICY_FACTORIES, PolicyId.LIVE_QUEUE, policies.StaticPolicy
-    )
     available = (PolicyId.STATIC, PolicyId.LIVE_QUEUE)
-    monkeypatch.setattr(service, "AVAILABLE_POLICY_IDS", available)
     configs = tuple(
         RunConfig(policy_id=policy, routing_seed=101) for policy in available
     )
     result = service.compare_wave(zone, manifest, configs)
     assert result.manifest is manifest
-    assert tuple(config for config, _ in calls) == configs
+    assert tuple(config for config, _ in calls) == tuple(
+        run.config for run in result.runs
+    )
+    assert result.runs[0].config.parameters == {}
+    assert result.runs[1].config.parameters == asdict(DEFAULTS)
     assert calls[0][1] is not calls[1][1]
     assert all(run.evaluation.metrics.valid_for_comparison for run in result.runs)
 
@@ -161,11 +173,34 @@ def test_compare_reuses_one_workload_with_independent_sessions(
         rows = list(csv.DictReader(handle))
     assert [row["policy_id"] for row in rows] == list(available)
     assert {row["manifest_digest"] for row in rows} == {manifest.manifest_digest}
-    for config in configs:
+    for run in result.runs:
+        config = run.config
         folder = destination / config.policy_id
         assert load_replay_inputs(
             folder / "zone_map.json", folder / "manifest.json", folder / "config.json"
         ) == (zone, manifest, config)
+
+
+def test_sampling_uses_workload_digest_and_resolved_overrides(hand_check, monkeypatch):
+    zone, manifest, trace = hand_check
+    factory = service.create_policy
+    keys = []
+
+    def record_key(config, *, zone, manifest_digest):
+        keys.append((config.policy_id, manifest_digest, config.routing_seed))
+        return factory(config, zone=zone, manifest_digest=manifest_digest)
+
+    monkeypatch.setattr(service, "create_policy", record_key)
+    monkeypatch.setattr(simulator, "simulate_wave", lambda *args: trace)
+    modes = (PolicyId.SWARM, PolicyId.SWARM_NO_TRAIL)
+    configs = tuple(
+        RunConfig(policy_id=mode, routing_seed=105, parameters={"ant_attempts": 8})
+        for mode in modes
+    )
+    result = service.compare_wave(zone, manifest, configs)
+    assert keys == [(mode, manifest.manifest_digest, 105) for mode in modes]
+    for run in result.runs:
+        assert run.config.parameters == {**asdict(DEFAULTS), "ant_attempts": 8}
 
 
 def test_cli_compare_accepts_an_explicit_subset(hand_check_cli, tmp_path):
