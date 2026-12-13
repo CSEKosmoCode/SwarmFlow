@@ -18,7 +18,10 @@ METRICS = {
 }
 
 
-def _read_snapshot() -> tuple[dict, list[dict[str, str]], list[dict[str, str]]]:
+type Rows = list[dict[str, str]]
+
+
+def _read_snapshot() -> tuple[dict, Rows, Rows, Rows]:
     # A partial download must never appear as a smaller, successful benchmark.
     checksums = (EVIDENCE / "checksums.sha256").read_text().splitlines()
     expected = {name: digest for digest, name in (line.split() for line in checksums)}
@@ -29,10 +32,31 @@ def _read_snapshot() -> tuple[dict, list[dict[str, str]], list[dict[str, str]]]:
             raise ValueError(f"Unexpected benchmark digest for {name}")
         return data.decode("utf-8")
 
+    def rows(name: str) -> Rows:
+        return list(csv.DictReader(verified(name).splitlines()))
+
     return (
         json.loads(verified("plan.json")),
-        list(csv.DictReader(verified("coverage.csv").splitlines())),
-        list(csv.DictReader(verified("paired_summary.csv").splitlines())),
+        rows("coverage.csv"),
+        rows("paired_summary.csv"),
+        rows("search_audit.csv"),
+    )
+
+
+def _show_trail_effect(audit: Rows) -> None:
+    def total(field: str) -> int:
+        return sum(int(row[field]) for row in audit)
+
+    st.subheader("Did trail memory change the route?", anchor=False)
+    st.info(
+        f"Across all scenarios, trail weighting changed the chosen route in "
+        f"{total('routes_changed'):,} of {total('sampled_decisions'):,} sampled decisions. "
+        f"The forecast was earlier in {total('earlier_eta')} cases and later in "
+        f"{total('later_eta')}. All other arrival forecasts tied."
+    )
+    st.caption(
+        "This replay holds the observed queues and accepted plans fixed for each decision. "
+        "The tables above measure completed waves, where later queues can change."
     )
 
 
@@ -45,7 +69,7 @@ def _change(row: dict[str, str]) -> str:
 def render_benchmark(scenarios: dict[str, str], policies: dict[str, str]) -> None:
     st.subheader("Frozen benchmark", anchor=False)
     try:
-        plan, coverage, summary = _read_snapshot()
+        plan, coverage, summary, audit = _read_snapshot()
     except (OSError, ValueError, csv.Error):
         st.info("Benchmark files unavailable. Live comparisons still work.")
         return
@@ -109,3 +133,5 @@ def render_benchmark(scenarios: dict[str, str], policies: dict[str, str]) -> Non
     st.caption(
         "Each column is a separate median. Each paired difference is SwarmFlow minus the selected baseline on one seed. The live controls do not change these results."
     )
+    if baseline == PolicyId.SWARM_NO_TRAIL:
+        _show_trail_effect(audit)

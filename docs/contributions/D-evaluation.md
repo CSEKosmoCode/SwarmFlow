@@ -105,7 +105,7 @@ A detour in the diagnostics means the chosen route differs from the permitted sh
 
 The clean [engine revision](https://github.com/CSEKosmoCode/SwarmFlow/tree/ab30ced9b610d2b38ea0a85f9665a16bc374f652) ran the [frozen plan](../submission/heldout_v1/plan.json) on CPython 3.12.16. The preview matched the execution plan. Four scenarios × 20 seeds × five policies yielded [400 valid waves](../submission/heldout_v1/coverage.csv), no failures, no incomplete runs and no invariant issues. Each group shared a manifest. The 9,600 order completions include repetitions across policies.
 
-All 3,605 batch file digests passed. An independent reduction checked per-order dispatch, return, wait, distance and hold, recomputed throughput from release to last return, and checked 2,240 [matched rows](../submission/heldout_v1/pairs.csv) and 112 [summaries](../submission/heldout_v1/paired_summary.csv) against the [metrics](../submission/heldout_v1/metrics.csv). The published directory contains five compact files and their own checksums. The raw event logs remain in the local evidence archive. Paths in the metrics CSV resolve from its `heldout/` directory.
+All 3,605 batch file digests passed. An independent reduction checked per-order dispatch, return, wait, distance and hold, recomputed throughput from release to last return, and checked 2,240 [matched rows](../submission/heldout_v1/pairs.csv) and 112 [summaries](../submission/heldout_v1/paired_summary.csv) against the [metrics](../submission/heldout_v1/metrics.csv). The published directory contains five compact batch files, a separate matched search audit and their checksums. The raw event logs remain in the local evidence archive. Paths in the metrics CSV resolve from its `heldout/` directory.
 
 Each figure below is the median of 20 per-seed ratios, minus one. Lower is better except for throughput. An improvement against static can come from current queues, forecasts or candidate search. Only the constant-trail comparison removes just the trail weights.
 
@@ -146,3 +146,16 @@ python -m swarmflow.cli replay --map "$run/zone_map.json" \
   --expect-events-sha256 5d0e470f72e5764e5f7fefd11d4408d40142705e3b6d394263dc40ef3ed19be8 \
   --out runs/check-peak-1001-replay
 ```
+
+### How often could a bypass help?
+
+The proposal asks whether delays exceed the added walk. In the 20 normal and 20 peak static waves, inspect each queued admission. Remove **all directions of that physical gate**, find the shortest remaining directed path between the two endpoints and subtract the original segment length. At 1 m/s each extra millimetre costs one millisecond. Require the recorded queue wait to exceed that time strictly. A tie or an unreachable bypass does not qualify.
+
+| Static workload | Queued admissions | Wait exceeded extra walk | Distinct orders with at least one such wait |
+| --- | ---: | ---: | ---: |
+| Normal | 365 | 131 | 113 of 480 |
+| Peak | 527 | 195 | 163 of 480 |
+
+In the project ZIP, filter `examples/static-bypass.csv` to `exceeds_threshold=True`. Count rows for admissions and distinct (scenario, seed, order ID) combinations for orders. Each sequence number points to a `GATE_ADMIT` in the corresponding static trace. We cross-checked each wait against the queue event with the same move token and independently computed the bypass costs by edge relaxation. Available alternatives cost an extra 12 or 24 seconds on this map.
+
+This screen assumes an empty bypass. The alternative could have a queue and sending more pickers there would change it. Use the paired wave measurements for impact.

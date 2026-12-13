@@ -5,35 +5,35 @@
 <style>
 @page { size: A4; margin: 0 }
 * { box-sizing: border-box }
-body { margin: 0; color: #183442; background: #dee8e8; font: 11pt/1.39 Arial, sans-serif }
+body { margin: 0; color: #222222; background: #dee8e8; font: 11pt/1.39 Arial, sans-serif }
 section { position: relative; margin: auto; background: white; width: 210mm; height: 296.6mm; padding: 13mm 16mm 16mm; break-after: page }
 section:last-child { break-after: auto }
-header, footer { display: flex; justify-content: space-between; align-items: center; font-size: 9pt; color: #40616a }
-header { border-bottom: 1px solid #a8c4c5; padding-bottom: 10px; margin-bottom: 22px }
-header b { font-size: 13pt; color: #00685d; letter-spacing: -.4px }
-footer { position: absolute; bottom: 10mm; left: 16mm; right: 16mm; border-top: 1px solid #a8c4c5; padding-top: 10px }
-h1,h2,h3 { color: #0d3141; letter-spacing: -.5px; line-height: 1.12 }
+header, footer { display: flex; justify-content: space-between; align-items: center; font-size: 9pt; color: #565656 }
+header { border-bottom: 1px solid #C6C6C6; padding-bottom: 10px; margin-bottom: 22px }
+header b { font-size: 13pt; color: #B33E00; letter-spacing: -.4px }
+footer { position: absolute; bottom: 10mm; left: 16mm; right: 16mm; border-top: 1px solid #C6C6C6; padding-top: 10px }
+h1,h2,h3 { color: #171717; letter-spacing: -.5px; line-height: 1.12 }
 h1 { font-size: 27pt; margin: 9px 0 16px; letter-spacing: -1.2px }
 h2 { font-size: 15pt; margin: 22px 0 7px }
 h3 { font-size: 12pt; margin: 0 0 7px }
 p { margin: 0 0 10px }
-.label { color: #00776a; font-weight: bold; font-size: 9pt; letter-spacing: 1.55px; text-transform: uppercase }
-.lead { font-size: 13.2pt; line-height: 1.4; color: #315563 }
-.note, aside { padding: 15px 18px; margin: 16px 0; border-left: 4px solid #00796d; background: #e7f5f0 }
+.label { color: #B33E00; font-weight: bold; font-size: 9pt; letter-spacing: 1.55px; text-transform: uppercase }
+.lead { font-size: 13.2pt; line-height: 1.4; color: #454545 }
+.note, aside { padding: 15px 18px; margin: 16px 0; border-left: 4px solid #DF5006; background: #F7F2EF }
 aside { border-left-color: #bc761d; background: #fff3df }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 16px 0 }
 table { border-collapse: collapse; width: 100%; margin: 12px 0 9px; font: 10.4pt/1.32 Arial, sans-serif; font-variant-numeric: tabular-nums }
-th,td { padding: 8px 9px; text-align: left; vertical-align: top; border-bottom: 1px solid #cadbda }
-th { background: #143d4a; color: white; font-size: 9.5pt }
+th,td { padding: 8px 9px; text-align: left; vertical-align: top; border-bottom: 1px solid #D1D1D1 }
+th { background: #232323; color: white; font-size: 9.5pt }
 td:first-child { font-weight: bold; white-space: nowrap }
-tr:nth-child(odd) td { background: #f1f7f6 }
+tr:nth-child(odd) td { background: #F3F3F3 }
 .num :is(th,td):not(:first-child) { text-align: right }
-.pass { color: #006954; font-weight: bold }
-.miss { color: #9c4a13; font-weight: bold }
-.small, ol { color: #395660; font-size: 9.8pt; line-height: 1.4 }
+.pass { color: #171717; font-weight: bold }
+.miss { color: #AC3900; font-weight: bold }
+.small, ol { color: #444444; font-size: 9.8pt; line-height: 1.4 }
 ol { padding-left: 21px }
 li { padding: 0 0 6px 4px }
-a { color: #00665b; text-underline-offset: 2px }
+a { color: #9F3700; text-underline-offset: 2px }
 code { font-size: .89em }
 svg { width: 100%; display: block; font: 14px Arial, sans-serif; margin: 14px 0 }
 section:nth-of-type(n+3) { font-size: 10.65pt; line-height: 1.36 }
@@ -51,56 +51,56 @@ section:nth-of-type(n+3) :is(th,td) { padding: 7px 8px }
 <h2>One choice we can test</h2>
 <p>Our Round 1 example [1] now runs in a discrete-event simulator. The picker walks at 1 m/s. Both routes end at the same shelf. Only the direct aisle has a queue.</p>
 <svg viewBox="0 0 670 167" role="img" aria-label="The direct 24 metre path has a 20 second wait. A 36 metre bypass arrives eight seconds earlier.">
-<rect width="670" height="167" rx="9" fill="#f1f7f6"/>
-<path d="M65 115V54H326V115" fill="none" stroke="#008474" stroke-width="6"/>
-<path d="M65 115H326" stroke="#ba641c" stroke-width="5" stroke-dasharray="9 5"/>
+<rect width="670" height="167" rx="9" fill="#F3F3F3"/>
+<path d="M65 115V54H326V115" fill="none" stroke="#E95408" stroke-width="6"/>
+<path d="M65 115H326" stroke="#737373" stroke-width="5" stroke-dasharray="9 5"/>
 <g fill="#133c4a"><circle cx="65" cy="115" r="8"/><circle cx="326" cy="115" r="8"/></g>
-<g text-anchor="middle" fill="#143d4a"><text x="65" y="143">Junction</text><text x="326" y="143">Shelf</text>
-<text x="195" y="35" font-weight="bold" fill="#00675b">Bypass · 36 m</text><text x="195" y="99" font-weight="bold" fill="#984411">Direct · 24 m</text></g>
-<g fill="#163a45"><text x="392" y="55">36 s walk + 0 s wait</text><text x="392" y="117">24 s walk + 20 s wait</text></g>
-<g font-size="23" font-weight="bold"><text x="579" y="58" fill="#006954">36 s</text><text x="579" y="120" fill="#984411">44 s</text></g>
+<g text-anchor="middle" fill="#232323"><text x="65" y="143">Junction</text><text x="326" y="143">Shelf</text>
+<text x="195" y="35" font-weight="bold" fill="#B33E00">Bypass · 36 m</text><text x="195" y="99" font-weight="bold" fill="#494949">Direct · 24 m</text></g>
+<g fill="#232323"><text x="392" y="55">36 s walk + 0 s wait</text><text x="392" y="117">24 s walk + 20 s wait</text></g>
+<g font-size="23" font-weight="bold"><text x="579" y="58" fill="#171717">36 s</text><text x="579" y="120" fill="#494949">44 s</text></g>
 </svg>
 <p class="small">Scripted fork · Seed 101 · Outbound leg only · The detour costs 12 extra seconds. A 5 s queue favours direct, a 12 s queue ties and a 20 s queue makes the bypass 8 s faster.</p>
 <h2>From a forecast to a measured return</h2>
 <p>At event 5 SwarmFlow recommends the bypass. The picker accepts at event 6. The exit at event 66 confirms arrival at 36 s. After a 4 s pick and a 24 s return, the whole order takes 64 s. The static picker takes 72 s. The simpler live queue policy also finishes in 64 s.</p>
-<div class="note"><b>Does the problem persist beyond this example?</b> Across 20 synthetic peak waves, static routing spent a median 14.07 s per order in queues. SwarmFlow reduced waiting on all 20. Its extra walking ranged from 0.5 to 3.0 m per order. Pages 3–4 separate the effects of queue information and trail memory.</div>
+<div class="note"><b>How often was a bypass worth considering?</b> In 20 static peak waves, 163 of 480 orders had a queue wait longer than the extra walk around that gate. In normal waves it was 113 of 480. For each segment we priced the shortest permitted bypass between its endpoints at 1 m/s. This screens for opportunity. The bypass itself could also be busy.</div>
 <h2>What still needs field evidence</h2>
-<p>Prior research identifies routing and picker blocking as retrieval-time factors [2, 3]. Our test covers one manual zone of the illustrative warehouse. We have no site measurements. A supervisor could time entrances and exits in busy and quiet periods and measure the approved bypass. If queues rarely exceed the break-even delay, keep the direct route.</p>
+<p>Research links picker blocking to retrieval time [2, 3]. We model one zone of the organisers’ illustrative 8,000 m² warehouse with an older management system and uneven barcode use [1]. We have no site observations. A shift lead could time entries and exits on both routes in busy and quiet periods to test how often the detour actually pays.</p>
 <footer><span>CyberPirates &nbsp; / &nbsp; Synthetic warehouse study</span><b>01 / 05</b></footer>
 </section>
 <section>
 <header><b>SwarmFlow</b><span>DESIGN &nbsp; / &nbsp; DECISION LOGIC</span></header>
 <div class="label">02 &nbsp; Solution and architecture</div>
 <h1>One recommendation at a junction</h1>
-<p>Python advances simulated time only when an event occurs. This makes queue order, simultaneous decisions and interruptions repeatable. A fixed order list isolates the routing decision. Streamlit and the command line use the same service.</p>
+<p>Python advances time from one event to the next. This makes queue order, simultaneous decisions and interruptions repeatable. A fixed order list isolates the routing decision. Streamlit and the command line use the same service.</p>
 <svg viewBox="0 0 670 176" role="img" aria-label="Orders and map enter the simulator. The router receives permitted movements and delivered observations, then suggests a route. The simulator returns recorded events to replay and evaluation.">
-<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#197665"/></marker></defs>
-<g fill="#e8f4f1"><rect x="1" y="5" width="160" height="66" rx="6"/><rect x="509" y="5" width="160" height="66" rx="6"/><rect x="184" y="113" width="303" height="60" rx="6"/></g>
-<rect x="208" y="5" width="255" height="66" rx="6" fill="#143d4a"/>
-<g text-anchor="middle" fill="#143d4a"><text x="81" y="32" font-weight="bold">One workload</text><text x="81" y="53">Map · orders · seed</text>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#CB4700"/></marker></defs>
+<g fill="#F1F1F1"><rect x="1" y="5" width="160" height="66" rx="6"/><rect x="509" y="5" width="160" height="66" rx="6"/><rect x="184" y="113" width="303" height="60" rx="6"/></g>
+<rect x="208" y="5" width="255" height="66" rx="6" fill="#232323"/>
+<g text-anchor="middle" fill="#232323"><text x="81" y="32" font-weight="bold">One workload</text><text x="81" y="53">Map · orders · seed</text>
 <text x="335" y="32" font-weight="bold" fill="white">Warehouse simulator</text><text x="335" y="53" fill="white">Clock · picker · physical gates</text>
 <text x="589" y="32" font-weight="bold">Event log</text><text x="589" y="53">Replay · KPIs · ZIP</text>
 <text x="335" y="137" font-weight="bold">Routing policy</text><text x="335" y="157">Forecast · search · rank</text>
 <text x="175" y="96" font-size="13">Observations + rules</text><text x="500" y="96" font-size="13">Advice or hold</text></g>
-<path d="M161 38H207M463 38H508M255 71V112M416 113V72" fill="none" stroke="#197665" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M161 38H207M463 38H508M255 71V112M416 113V72" fill="none" stroke="#CB4700" stroke-width="2" marker-end="url(#arrow)"/>
 </svg>
 <h2>What the picker sees</h2>
 <p><b>1 &nbsp; Estimate the queue at arrival.</b> Start with the last delivered gate snapshot. Add expected arrivals from accepted routes up to 60 s ahead. An observed move replaces its forecast. Cancelled plans drop out and a late forecast expires after 8 s of grace. These predictions grant no right of entry.</p>
-<p><b>2 &nbsp; Compare permitted paths.</b> Start with distance, current travel estimates and a viable existing route. Add unique paths from 24 seeded ant walks, each limited to 24 hops with no revisits. Rank by predicted arrival, retaining a viable current route on a tie. A missing snapshot or one aged 1.5 s or more triggers static routing. No path means hold and alert.</p>
-<p><b>3 &nbsp; Respect the physical gate.</b> A picker can decline. After acceptance the simulator enforces direction, capacity and first-in, first-out admission, including shared opposing flows. A closure cancels affected waiters. Admitted trolleys finish under the model assumption.</p>
+<p><b>2 &nbsp; Compare permitted paths.</b> Use Dijkstra’s algorithm with distances and again with current travel estimates. Include any viable current route and unique paths from 24 loop-free ant walks of at most 24 hops. Recalculate waits at each predicted arrival. Keep the current route on a tie. If data are missing or at least 1.5 s old, use static routing. If disconnected, hold and alert.</p>
+<p><b>3 &nbsp; Respect the physical gate.</b> Declines and timeouts trigger a hold. After acceptance the simulator enforces direction, capacity and first-in, first-out admission, including shared opposing flows. A closure cancels affected waiters. Admitted trolleys finish under the model assumption.</p>
 <h2>03 &nbsp; Nature lens</h2>
-<p>Argentine ants reinforce frequently used paths [4]. In our adaptation of ant search [5], the software favours a higher trail score and a lower estimated time to the destination. Only a delivered, completed passage updates the score for that direction and target.</p>
+<p>In Argentine ants, sooner returns can reinforce a short branch faster [4]. Our virtual agents [5] sample each next edge with weight equal to its trail score divided by the sum of edge time and remaining free-flow time. Only a delivered passage reinforces that direction and target.</p>
 <div class="note"><b>Reward = walking time ÷ (walking time + queue wait).</b> A 24 s walk after a 20 s wait adds 0.545. The same walk without waiting adds 1. Scores start at 1, cap at 4 and decay halfway toward 0.2 every 60 s. Old success loses influence as queues change.</div>
-<p>Unlike a physical trail, the signal is digital and target-specific. Explicit forecasts decide between discovered paths. The search can miss better paths. In a quiet zone a distance rule may suffice, and a live queue estimate can resolve the fork without learning.</p>
+<p>Ants explore digitally. The picker sees one recommendation chosen by forecast arrival. A replay of 22,464 sampled decisions found the earliest arrival under the same queue model 22,428 times. This bounded search can miss routes. A live queue rule alone resolves the fork.</p>
 <footer><span>Design constants &nbsp; / &nbsp; Frozen configuration ab30ced</span><b>02 / 05</b></footer>
 </section>
 <section>
 <header><b>SwarmFlow</b><span>EXPERIMENT &nbsp; / &nbsp; HELDOUT_V1</span></header>
 <div class="label">04 &nbsp; Prototype and testing</div>
 <h1>Less queuing on the same orders</h1>
-<p>After the README setup, launch <code>python -m streamlit run app.py</code>. Run <b>Routing fork → Bypass opportunity</b>, select SwarmFlow and step through the events. Then try Peak congestion with seed 1001. Download the run ZIP or open <b>Held-out results</b> for the frozen study.</p>
+<p>After README setup, run <code>python -m streamlit run app.py</code>. Choose <b>Routing fork → Bypass opportunity</b> and run. Select SwarmFlow, seek event 66 and click J to compare paths. Try Peak congestion with seed 1001. Download the run or inspect <b>Held-out results</b>.</p>
 <h2>What changed between workloads?</h2>
-<p>Four simulated pickers each have six three-line orders. Service takes 4–10 s per line. Normal releases orders every 75 s per picker, staggered by 12 s. Peak releases every 65 s together, with a 60% hot-bay setting. Four busy bays received 851 of 1,440 peak lines. Closure blocks the A2–A3 link at 36 m from 90 to 150 s. Sparse drops alternate one-second updates. Both disruptions use peak demand.</p>
+<p>Six aisles serve four pickers with six three-line orders each. Service takes 4–10 s per line. Normal releases orders every 75 s per picker, staggered by 12 s. Peak releases together every 65 s. The 60% hot-bay setting produced 851 of 1,440 lines at four bays. Closure blocks the A2–A3 link at 36 m from 90 to 150 s. Sparse drops alternate one-second updates. Both use peak demand.</p>
 <p>After development on seeds 101–106, we froze the engine and ran seeds 1001–1020 in each scenario. Each policy starts fresh on the same map, orders, pick sequence, service times and controls per seed. All <b>400 waves</b> finished, with 9,600 returns and zero invariant failures. The 80 workloads are synthetic. The same orders recur across policies.</p>
 <h2>SwarmFlow against shortest distance</h2>
 <table class="num">
@@ -113,8 +113,8 @@ section:nth-of-type(n+3) :is(th,td) { padding: 7px 8px }
 <p class="small">Each absolute value is a median of 20 wave means. For each change we divide SwarmFlow by the baseline on each seed first, then take the median ratio and subtract one. Different stop mixes affect travel across scenarios. Compare policies within each row.</p>
 <h2>Which part earned the gain?</h2>
 <p>Against historical ant routing alone, peak cycle time fell 7.43%. Against a live queue estimate it fell only 0.98%. SwarmFlow was faster on 14 peak seeds, tied on three and slower on three. On seed 1009 it cost 1.54 s per order.</p>
-<aside><b>What if we switch off trail weighting?</b> Keeping forecasts, random seeds and search budget fixed, all four peak median paired changes were zero. For cycle time, SwarmFlow won once, tied 17 times and lost twice. This experiment supports congestion-aware routing. It does not establish an extra benefit from trail memory.</aside>
-<p class="small"><b>Inspect a real decision in the simulation.</b> Peak 1001, P03, event 808 forecasts arrival at packing at 221.601 s via a sampled path versus 237.735 s via the distance route. Event 1089 confirms 221.601 s. A successful prediction alone cannot establish the value of the trail.</p>
+<aside><b>Did the trails matter?</b> With identical observations and random draws, trails changed the candidate set 15,045 times in 22,464 decisions across all scenarios. The winner changed 82 times, with 10 earlier forecasts, 16 later and 56 ties. In separate peak waves without trails, all four median paired changes were zero. We cannot attribute the gain over static to memory.</aside>
+<p class="small"><b>One forecast to check.</b> Peak 1001, P03, event 808 predicts arrival at packing at 221.601 s via a sampled path versus 237.735 s via the distance route. Event 1089 confirms 221.601 s. Only the chosen path was travelled.</p>
 <footer><span>Source &nbsp; / &nbsp; heldout_v1 · metrics.csv · pairs.csv · paired_summary.csv</span><b>03 / 05</b></footer>
 </section>
 <section>
@@ -136,7 +136,7 @@ section:nth-of-type(n+3) :is(th,td) { padding: 7px 8px }
 <h2>Five-model snapshot for a one-zone trial</h2>
 <table>
 <tr><th>Model</th><th>Assumptions and decision</th></tr>
-<tr><td>Technical</td><td>Use an existing laptop, approved map and order export. Validate gate timestamps before connecting the warehouse system.</td></tr>
+<tr><td>Technical</td><td>Use an existing laptop and a read-only order export. Verify gate timestamps and test larger zones before live integration.</td></tr>
 <tr><td>Operational</td><td>The shift lead controls closures and routes. Workers may decline a suggestion or stop under site procedures.</td></tr>
 <tr><td>Financial</td><td>Assume LKR 20,000 setup and LKR 3,000 monthly support [1]. At LKR 500/hour, six hours of avoided overtime cover support alone.</td></tr>
 <tr><td>Business</td><td>Operations should measure backlog and overtime before funding another zone. Compare a simple live queue rule with full routing in shadow mode.</td></tr>
@@ -149,8 +149,8 @@ section:nth-of-type(n+3) :is(th,td) { padding: 7px 8px }
 <header><b>SwarmFlow</b><span>PROVENANCE &nbsp; / &nbsp; CYBERPIRATES</span></header>
 <div class="label">06 &nbsp; Disclosures and references</div>
 <h1>How to check the evidence</h1>
-<p>The <a href="https://github.com/CSEKosmoCode/SwarmFlow/tree/ab30ced9b610d2b38ea0a85f9665a16bc374f652">public source revision ab30ced</a> contains the measured engine. The included project ZIP adds the recording’s replay controls and frozen results view. The video shows that local version. No login is required.</p>
-<div class="note"><b>Audit path.</b> Open <code>docs/submission/heldout_v1/</code> in the project. The plan lists 80 manifest digests and policy settings. Match a scenario and seed in <code>metrics.csv</code> to <code>pairs.csv</code> and <code>paired_summary.csv</code>. For peak 1001, compare the SwarmFlow event hash from the app download to the recorded row for <code>wave-968acb0d87426984f899</code>.</div>
+<p>The <a href="https://github.com/CSEKosmoCode/SwarmFlow/tree/69e91a8d9910e3382d60edf4027c53b8d8d7ee19">public project at 69e91a8</a> uses the measured engine from ab30ced. The included ZIP adds clickable junctions and the trail audit shown in the video. Both run locally without login.</p>
+<div class="note"><b>Audit path.</b> In <code>docs/submission/heldout_v1/</code>, match a scenario and seed in <code>metrics.csv</code> to <code>pairs.csv</code>, <code>paired_summary.csv</code> and <code>search_audit.csv</code>. For peak 1001, compare the downloaded SwarmFlow event hash with the row for <code>wave-968acb0d87426984f899</code>.</div>
 <h2>Team responsibilities</h2>
 <div class="grid">
 <div><h3>A &nbsp; / &nbsp; Simulation</h3>Warehouse layout, orders, queue and closure rules, observations and event timing.</div>
@@ -160,10 +160,10 @@ section:nth-of-type(n+3) :is(th,td) { padding: 7px 8px }
 </div>
 <h2>Data, tools and assistance</h2>
 <p>Team-generated synthetic workloads use no worker records, external data, sensors or warehouse API. The study assumes fixed speed, predefined service times, compliant pickers and discrete gate capacity. Crowd behaviour and evacuation are outside scope.</p>
-<p class="small">The engine uses CPython 3.12.16 and its standard library. Streamlit 1.68.0 and Plotly 7.2.0 provide the interface. Exact dependency locks ship in <code>requirements*.txt</code>. Development and verification used Git, GitHub Actions, pytest, Ruff and Playwright with Chrome. Chrome printed this report. FFmpeg encoded the screen recording with synthetic narration from Piper [6]. OpenAI ChatGPT and Codex assisted research, design, coding, tests, analysis, drafting and demo production. The simulation runs without a language model.</p>
+<p class="small">The engine uses <a href="https://www.python.org/">CPython 3.12.16</a> and its standard library. <a href="https://streamlit.io/">Streamlit 1.68.0</a> and <a href="https://plotly.com/python/">Plotly 7.2.0</a> provide the interface. Exact dependency locks ship in <code>requirements*.txt</code>. Development and verification used <a href="https://git-scm.com/">Git</a>, <a href="https://github.com/features/actions">GitHub Actions</a>, <a href="https://pytest.org/">pytest</a>, <a href="https://docs.astral.sh/ruff/">Ruff</a> and <a href="https://playwright.dev/python/">Playwright</a> with <a href="https://www.google.com/chrome/">Chrome</a>. Chrome printed this report. <a href="https://ffmpeg.org/">FFmpeg</a> encoded the screen recording with synthetic narration from Piper [6]. <a href="https://openai.com/">OpenAI ChatGPT and Codex</a> assisted research, design, coding, tests, analysis, drafting and demo production. The simulation runs without a language model.</p>
 <h2>Sources</h2>
 <ol>
-<li>CyberPirates. <i>SwarmFlow</i>, shortlisted Round 1 proposal, §§1–8. NEXUS 2026 Ideathon, <i>Round 2 Brief</i>, Rotaract Club of University of Moratuwa. Scope, assumptions and evaluation criteria.</li>
+<li>CyberPirates. <i>SwarmFlow</i>, shortlisted Round 1 proposal, §§1–8. NEXUS 2026 Ideathon, <i>Round 2 Brief</i>, Rotaract Club of University of Moratuwa. Warehouse profile from the Round 1 Problem Statement, §3.</li>
 <li>De Koster, Le-Duc &amp; Roodbergen (2007). <a href="https://doi.org/10.1016/j.ejor.2006.07.009">Design and control of warehouse order picking</a>. European Journal of Operational Research 182, 481–501.</li>
 <li>Hong, Johnson &amp; Peters (2012). <a href="https://doi.org/10.1016/j.ejor.2012.03.045">Batch picking in narrow-aisle order picking systems with consideration for picker blocking</a>. European Journal of Operational Research 221, 557–570.</li>
 <li>Goss, Aron, Deneubourg &amp; Pasteels (1989). <a href="https://doi.org/10.1007/BF00462870">Self-organized shortcuts in the Argentine ant</a>. Naturwissenschaften 76, 579–581.</li>

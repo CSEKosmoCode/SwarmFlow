@@ -61,3 +61,21 @@ python -m swarmflow.cli batch --suite development_v1 --workers 4 \
 Both configurations passed 120 of 120 waves. Compare by scenario, workload digest and policy. For each scenario, the median paired change from 60 s to 24 s was zero on all four KPIs for both swarm variants. SwarmFlow changed on two workloads. Normal 104 improved by 1.180 s per order, while peak 101 slowed by 1.051 s per order and lost 0.764 orders/hour. Sparse fallback counts remained 378. The peak walking ratio against static stayed at 1.017. We retained the 60 s default. The CLI rejects horizon overrides on the held-out suite.
 
 For the local development build based on `9dcd424` with uncommitted changes, the default and trial `paired_summary.csv` hashes were `96e3bf80f2bfee7df7493ceaa7d3ea4f865dc34dd99cfaa1dbce074848d8bd61` and `7c49c7900ac06bbd7f3dd57a5c719ef23c030af87bea2b1b303c2a71fe0fd9ca`. The per-wave configurations and manifest digests are in each batch's `plan.json`. No held-out wave contributed to this choice.
+
+## Held-out decision audit
+
+After the study we replayed all 80 SwarmFlow runs and verified their original event hashes. At every sampled decision, we used the same permitted graph, queues, accepted plans, draw keys and search budget for a second search with constant trail scores. Only the full policy controlled the simulation. Holds and fallbacks have no sampled alternatives. The [per-run audit](../submission/heldout_v1/search_audit.csv) is separate from the measured wave outcomes.
+
+| Scenario | Decisions | Different candidate set | Different winner | Earlier forecast | Later forecast | Earliest forecast found |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Normal | 6,449 | 4,598 | 24 | 7 | 4 | 6,438 |
+| Peak | 5,788 | 4,017 | 24 | 1 | 6 | 5,777 |
+| Closure | 5,809 | 3,996 | 22 | 2 | 5 | 5,798 |
+| Sparse | 4,418 | 2,434 | 12 | 0 | 1 | 4,415 |
+| All | 22,464 | 15,045 | 82 | 10 | 16 | 22,428 |
+
+For the 82 changes of winner, 56 arrival forecasts tied. The final column checks the selected arrival against time-dependent Dijkstra under the same FIFO forecast. It measures local search accuracy. Real gate queues evolve after each choice.
+
+For example, on peak 1009, `decision:P03:d39` predicted 612.258 s with trail weighting and 614.776 s with constant weights. The latter route was hypothetical. SwarmFlow still lost that wave to live queue routing. See the [order-level counterexample](B-routing.md#frozen-decisions-and-counterexamples).
+
+To reproduce, use the [development audit loop](#reproduce-the-checks) with seeds 1001–1020 and the corresponding held-out run folders. The project ZIP includes the resulting CSVs in `examples/search/`. Group by run ID, count true values in `candidate_set_changed` and `winner_changed`, then count negative and positive `trail_delta_ms` values and zero `search_gap_ms` values. These decisions share simulated histories and are not independent trials.

@@ -4,9 +4,10 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from swarmflow.domain import Event, EventType, ResponseAction
-from swarmflow.fixtures import load_scenario
+from swarmflow.domain import Event, EventType, PolicyId, ResponseAction, RunConfig
+from swarmflow.fixtures import generate_workload, load_scenario
 from swarmflow.replay import PickerStatus, project_frame
+from swarmflow.service import run_wave
 from swarmflow.ui.warehouse_map import build_warehouse_map
 
 TESTS = Path(__file__).resolve().parents[1]
@@ -126,3 +127,30 @@ def test_preview_steps_and_seeks_by_sequence_with_keyboard_controls():
     assert app.selectbox(key="replay_cursor").value == 2
     assert not app.warning
     assert not app.exception
+
+
+def test_junction_picks_the_latest_decision_at_or_before_the_cursor():
+    zone, scenario = load_scenario("fork_demo", case_id="in_flight")
+    result = run_wave(
+        zone,
+        generate_workload(zone, scenario, 101),
+        RunConfig(policy_id=PolicyId.STATIC, routing_seed=101),
+    )
+    events = result.trace.events
+
+    def junctions(seq):
+        frame = project_frame(zone, events, seq)
+        figure = build_warehouse_map(zone, frame, "P01", None)
+        nodes = next(trace for trace in figure.data if trace.name == "Junction")
+        by_node = dict(zip(nodes.text, nodes.customdata, strict=True))
+        # A click can land on either edge endpoint instead of the node.
+        direct = next(trace for trace in figure.data if "(j-t)" in trace.hovertemplate)
+        assert direct.customdata == (by_node["J"], None, by_node["T"])
+        return by_node
+
+    assert junctions(4)["J"] is None
+    assert junctions(19)["J"] == {"decision_id": "decision:P01:d1"}
+    assert junctions(22)["J"] == {"decision_id": "decision:P01:d2"}
+    assert junctions(22)["EAST"] is None
+    assert junctions(35)["J"] == junctions(22)["J"]
+    assert junctions(35)["EAST"] == {"decision_id": "decision:P01:d3"}

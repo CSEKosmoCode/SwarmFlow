@@ -149,25 +149,36 @@ def render_replay(
             )
             decision = decisions[decision_id or next(iter(decisions))]
 
-    def select_picker() -> None:
+    def select_map_point() -> None:
         points = st.session_state[chart_key]["selection"]["points"]
         for point in reversed(points):
-            picker = point.get("customdata")
-            if isinstance(picker, str) and picker in pickers:
-                st.session_state[picker_key] = picker
-                break
+            selected = point.get("customdata")
+            if isinstance(selected, str) and selected in pickers:
+                st.session_state[picker_key] = selected
+                st.session_state[decision_key] = None
+                return
+            if isinstance(selected, dict):
+                for item in frame.decisions:
+                    if item.decision_id == selected.get("decision_id"):
+                        st.session_state[picker_key] = item.picker_id
+                        st.session_state[decision_key] = item.decision_id
+                        return
 
     map_column, inspector = st.columns([1, 1.15])
     map_column.plotly_chart(
         build_warehouse_map(zone, frame, picker_id, decision),
         key=chart_key,
-        on_select=select_picker,
+        on_select=select_map_point,
         selection_mode="points",
         config={"displayModeBar": False},
         alt="Warehouse map with directed edges, closures, pickers and the selected decision path.",
     )
     if picker_id is not None:
         map_column.write(f"{picker_id} | {describe_picker(pickers[picker_id], zone)}")
+    if frame.decisions:
+        map_column.caption(
+            "Click a junction to inspect its latest decision up to this event."
+        )
     if decision is not None:
         response = (
             f" | {RESPONSE_LABELS[decision.response]}" if decision.response else ""

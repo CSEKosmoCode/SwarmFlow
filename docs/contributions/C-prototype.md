@@ -6,7 +6,7 @@ Run `python -m streamlit run app.py` from the [project environment](../../README
 
 1. Select **Routing fork**, **Bypass opportunity · 20 s wait** and seed **101**. Keep the three default policies and run the comparison.
 2. In **Policy to replay**, choose **SwarmFlow**. The first recommendation shows a 36 s bypass and a 44 s direct forecast. Direct requires 24 s of walking plus 20 s of predicted waiting.
-3. Use **Next decision** to follow the route through later junctions. At 36 s select the gate exit into T, then choose `decision:P01:d1`. The inspector now shows a measured arrival of 36 s. Before that exit the arrival remains unavailable. Each new junction can replace the move tokens, so playback follows the same accepted order line and target.
+3. Use **Next decision** to follow the route through later junctions. At 36 s select the gate exit into T, then click junction **J** or choose `decision:P01:d1` from the keyboard-accessible selector. A junction opens its most recent recorded decision up to the current event, even if another picker made it. The inspector now shows a measured arrival of 36 s. Before that exit the arrival remains unavailable. Each new junction can replace the move tokens, so playback follows the same accepted order line and target.
 4. Compare the full return to packing. On this scripted case the SwarmFlow cycle takes 64 s against 72 s for static. It avoids 20 s of queueing and adds 12 m of walking. The live queue policy also finds this bypass. This example shows queue-aware routing. It provides no evidence of a separate benefit from trail weighting.
 
 ## Show what changes in a multi-picker wave
@@ -25,11 +25,11 @@ The table shows the current local wave. The four cards show the selected policy'
 
 On 13 December 2026, two isolated local Chrome sessions opened the dashboard at 1366 × 900 and 390 × 844. Both ran the clear fork, rendered a map and advanced to the second decision. The mobile session downloaded the ZIP and CSV. Their metrics bytes matched. The comparison table can scroll horizontally on a phone. The cards wrap into two rows.
 
-A signed-out hosted test on the frozen release is still pending. Check the public link from a fresh browser, run normal and peak waves plus an exception, compare a downloaded hash with that build's CLI, and keep the same revision available locally for the demo. Record the deployment revision and URL with the result before sharing it.
+There is no hosted app. If the team deploys later, repeat the browser, export and digest checks signed out. Record the tested URL and revision.
 
 ## Project-file handoff
 
-The team selected the brief’s source-sharing option. Use the [reviewer guide](../submission/Reviewer-README.md) and [timed demo transcript](../submission/Demo-script.md). The public link opens the measured revision. The packaged project adds the screen layout, event shortcuts and frozen study used in the recording. This package runs locally.
+The team selected the brief’s source-sharing option. Use the [reviewer guide](../submission/Reviewer-README.md) and [timed demo transcript](../submission/Demo-script.md). The public link opens the measured revision. The packaged project adds the junction clicks and matched trail audit used in the recording. This package runs locally.
 
 - **Next closure** and **Next reopening** seek actual control events. **Next hold** and **Next stale reading** focus the affected picker. For sparse seed 1001 choose SwarmFlow, then the first stale shortcut to show P04's recommendation at event 281.
 - **Held-out results** reads the checked study independently of the live controls. Each median change uses matched seed ratios. Targets apply only to the peak comparison with static routing. If the study is absent or its checksums fail, the live service remains usable.

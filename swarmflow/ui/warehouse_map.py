@@ -27,6 +27,13 @@ def build_warehouse_map(
     edge_points: dict[str, tuple[float, float]] = {}
     legend_labels: set[str] = set()
 
+    # The frame contains only decisions reached by the cursor, in event order.
+    latest = {
+        item.node_id: {"decision_id": item.decision_id}
+        for item in frame.decisions
+        if item.node_id is not None
+    }
+
     # Draw highlighted directions on top of adjacent open edges.
     for edge in sorted(zone.edges, key=lambda edge: edge.edge_id in route):
         start_x, start_y = nodes[edge.from_node_id]
@@ -55,6 +62,12 @@ def build_warehouse_map(
             x=[start_x, start_x + dx * 0.62, end_x],
             y=[start_y, start_y + dy * 0.62, end_y],
             mode="lines+markers",
+            # Plotly can hit an invisible endpoint before the junction marker.
+            customdata=[
+                latest.get(edge.from_node_id),
+                None,
+                latest.get(edge.to_node_id),
+            ],
             name=label,
             legendgroup=label,
             showlegend=label not in legend_labels,
@@ -70,7 +83,7 @@ def build_warehouse_map(
                 "color": color,
             },
             hovertemplate=(
-                f"{edge.from_node_id} &rarr; {edge.to_node_id} ({edge.edge_id})<br>"
+                f"{edge.from_node_id} → {edge.to_node_id} ({edge.edge_id})<br>"
                 f"{edge.gate_id} ({share_label}, capacity {capacities[edge.gate_id]})<br>"
                 f"{edge.length_mm / 1000:g} m | {'Closed' if closed else 'Open'}"
                 "<extra></extra>"
@@ -83,12 +96,18 @@ def build_warehouse_map(
         x=x,
         y=y,
         text=list(nodes),
+        customdata=[latest.get(node) for node in nodes],
         mode="markers+text",
         name="Junction",
         showlegend=False,
         textposition="bottom center",
         marker={"size": 9, "color": CHARCOAL},
-        hovertemplate="%{text}<extra></extra>",
+        hovertemplate=[
+            "%{text} · Inspect latest decision<extra></extra>"
+            if node in latest
+            else "%{text} · No decision yet<extra></extra>"
+            for node in nodes
+        ],
     )
 
     target_node = decision.target_node_id if decision else None
@@ -99,6 +118,7 @@ def build_warehouse_map(
             y=[target_y],
             mode="markers",
             name="Target",
+            customdata=[latest.get(target_node)],
             marker={
                 "symbol": "diamond-open",
                 "size": 25,

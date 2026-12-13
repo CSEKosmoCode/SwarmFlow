@@ -33,7 +33,7 @@ python -m pytest
 python -m streamlit run app.py
 ```
 
-Select **Routing fork**, **Bypass opportunity · 20 s wait** and **Run comparison**. In the SwarmFlow replay, compare the 36 s bypass with the 44 s direct forecast. **Next decision** follows the recorded choices. Use the event shortcuts to inspect a closure, reopening, hold or stale fallback when present. **Held-out results** compares the frozen experiment with each baseline separately from the current live run. Download the ZIP for the inputs and events or the CSV for measured results. The [reviewer walkthrough](docs/contributions/C-prototype.md) includes the peak and closure examples.
+Select **Routing fork**, **Bypass opportunity · 20 s wait** and **Run comparison**. In the SwarmFlow replay, compare the 36 s bypass with the 44 s direct forecast. At event 66 click junction **J** to inspect the original choice alongside the measured arrival. **Next decision** follows the recorded choices. Use the event shortcuts to inspect a closure, reopening, hold or stale fallback when present. **Held-out results** compares the frozen experiment with each baseline separately from the current live run. Download the ZIP for the inputs and events or the CSV for measured results. The [reviewer walkthrough](docs/contributions/C-prototype.md) includes the peak and closure examples.
 
 ## Run and reproduce a wave
 
@@ -78,7 +78,7 @@ To check how often trail weighting changed a decision, audit one saved SwarmFlow
 python -m benchmarks.search_audit --run runs/development-v1/peak/101/swarm --out runs/peak-101-search.csv
 ```
 
-The [routing study](docs/contributions/Routing-research.md) explains the time-dependent shortest-path check, matched no-trail comparison and development-only forecast trial. The search audit measures predicted arrivals. Use the paired waves for operational results.
+The [routing study](docs/contributions/Routing-research.md) explains the time-dependent shortest-path check, matched no-trail comparison and development-only forecast trial. The [held-out audit](docs/contributions/Routing-research.md#held-out-decision-audit) compares predicted arrivals on the same 22,464 decisions. Use the paired waves for operational results.
 
 ## Member progress
 

@@ -28,6 +28,19 @@ def test_published_summary_reduces_the_same_matched_runs():
     assert {r["manifest_digest"] for r in records} == {
         workload["manifest_digest"] for workload in plan["workloads"]
     }
+    with (folder / "search_audit.csv").open() as stream:
+        audit = list(csv.DictReader(stream))
+    swarm = [row for row in records if row["policy_id"] == PolicyId.SWARM]
+    for run, check, workload in zip(swarm, audit, plan["workloads"], strict=True):
+        config = next(
+            c for c in workload["configs"] if c["policy_id"] == PolicyId.SWARM
+        )
+        attempts = config["parameters"]["ant_attempts"]
+        assert run["run_id"] == check["run_id"]
+        assert int(check["sampled_decisions"]) * attempts == int(run["ant_attempts"])
+        assert int(check["earlier_eta"]) + int(check["later_eta"]) <= int(
+            check["routes_changed"]
+        )
     for record in records:
         record["valid_for_comparison"] = record["valid_for_comparison"] == "True"
         for metric in benchmark_panel.METRICS:
@@ -54,6 +67,7 @@ def test_switching_baselines_keeps_live_run_and_only_shows_applicable_targets():
     assert not app.exception
     assert app.table[0].value.iloc[1]["Cycle (s)"] == "+0.00%"
     assert "Target vs static" not in app.table[1].value
+    assert any("82 of 22,464" in message.value for message in app.info)
     assert app.session_state.run_output == before
 
 

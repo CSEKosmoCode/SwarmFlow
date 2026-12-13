@@ -31,6 +31,7 @@ class ReplayDecision:
     target_node_id: str | None = None
     response: ResponseAction | None = None
     request_id: str | None = None
+    node_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,6 +166,7 @@ def project_frame(
         )
         decisions[decision_id] = replace(
             decision,
+            node_id=node_id or decision.node_id,
             edge_ids=path,
             target_node_id=target_node,
             response=response,
