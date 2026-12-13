@@ -2,10 +2,10 @@
 # SwarmFlow Member B progress tracker
 
 **Role** Routing and ant-inspired mechanism
-**Assigned teammate** Add name and GitHub handle
+**Assigned teammate** Member B
 **Integration reviewer** Member A
 **Last reviewed** 13 December 2026 · Local verification
-**Done** 0/8
+**Done** 7/8
 
 Deliver five isolated routing policies, observed queue estimates, versioned soft commitments and trail-weighted candidate search. Give A typed policy responses, C interpretable reasons and D policy IDs and resolved defaults.
 
@@ -17,7 +17,7 @@ Deliver five isolated routing policies, observed queue estimates, versioned soft
 
 Start a work session by checking this ledger and the current plan entry for your task. Finish by recording a narrow evidence link, current status, next action and any dependency or handoff. Author only your member file. If an expected dependency changed, record the risk or ask its owner for an update in your own ledger.
 
-Use one working copy. If the file is in your team's project branch, keep updates there. For work using the shared document directly, update that document in place. Initial statuses are **Not assessed** because implementation evidence has yet to be checked.
+Use one working copy. If the file is in your team's project branch, keep updates there. For work using the shared document directly, update that document in place. Use **Done** for evidenced technical handoffs. Individual claim approval and external release checks are recorded separately in the [release ledger](../submission/Release-checks.md).
 
 | Status | When to use |
 |---|---|
@@ -35,14 +35,14 @@ Evidence can be a PR or commit with exact paths, a test command and result, an e
 
 | Task | Status | Evidence | Next action | Blocker | Handoff |
 |---|---|---|---|---|---|
-| B01 | Verified | [Policy factory](../../swarmflow/policies.py) and [A01 fork contexts](../../tests/routing/conftest.py) | Review the factory with A and D. | — | [Static routing handoff](#static-routing-handoff) |
-| B02 | Verified | [Directed search](../../swarmflow/routing.py) and [static fork checks](../../tests/routing/test_fork_reference.py) | Include the static fork in the release replay check. | — | [Static routing handoff](#static-routing-handoff) |
-| B03 | Verified | [Live fork cases](../../tests/routing/test_fork_reference.py) and [FIFO tests](../../tests/routing/test_forecast.py) | Retain the downstream queue and reverse closure cases during release verification. | — | [Routing handoff](../contributions/B-routing.md) |
-| B04 | Verified | [Versioned commitments and A03 integration](../../tests/routing/test_forecast.py) | Review accepted intent at peak 101 with C. | — | [Routing handoff](../contributions/B-routing.md) |
-| B05 | Verified | [Trail memory and sampling checks](../../tests/routing/test_trails.py) | Review the measured trail updates with D. | — | [Routing handoff](../contributions/B-routing.md) |
-| B06 | Verified | [Historical score test](../../tests/routing/test_trails.py) | Verify historical score labels on the hosted build. | C06 hosted preview | [Routing handoff](../contributions/B-routing.md) |
-| B07 | Verified | [Five-policy registry](../../swarmflow/policies.py) and [controlled ablation](../../tests/routing/test_trails.py) | Review the 25 changed winners in the [matched search audit](../contributions/Routing-research.md). | — | [Routing handoff](../contributions/B-routing.md) |
-| B08 | In progress | [Candidate defaults](../../swarmflow/policy_defaults.py) and [mechanism notes](../contributions/B-routing.md) | Freeze the tested defaults with D and review held-out trace IDs. | D05 freeze and D06 results | [Routing handoff](../contributions/B-routing.md) |
+| B01 | Done | [Policy factory](../../swarmflow/policies.py) and [A01 fork contexts](../../tests/routing/conftest.py) | — | — | [Static routing handoff](#static-routing-handoff) |
+| B02 | Done | [Directed search](../../swarmflow/routing.py) and [static fork checks](../../tests/routing/test_fork_reference.py) | — | — | [Static routing handoff](#static-routing-handoff) |
+| B03 | Done | [Live fork cases](../../tests/routing/test_fork_reference.py) and [FIFO tests](../../tests/routing/test_forecast.py) | — | — | [Routing handoff](../contributions/B-routing.md) |
+| B04 | Done | [Versioned commitments and A03 integration](../../tests/routing/test_forecast.py) | — | — | [Routing handoff](../contributions/B-routing.md) |
+| B05 | Done | [Trail memory and sampling checks](../../tests/routing/test_trails.py) | — | — | [Routing handoff](../contributions/B-routing.md) |
+| B06 | Done | [Historical score test](../../tests/routing/test_trails.py) | — | — | [Routing handoff](../contributions/B-routing.md) |
+| B07 | Done | [Five-policy registry](../../swarmflow/policies.py) and [controlled ablation](../../tests/routing/test_trails.py) | — | — | [Routing handoff](../contributions/B-routing.md) |
+| B08 | Verified | [Frozen decisions](../contributions/B-routing.md#frozen-decisions-and-counterexamples) and [frozen settings](../submission/heldout_v1/plan.json) | Confirm the forecast and ablation wording for the team. | Member B review | [Held-out results](../contributions/D-evaluation.md#held-out-results) |
 
 ## Owned paths
 
@@ -140,3 +140,4 @@ Before rehearsal, add the relevant PR or file, acceptance result and trace ID to
 | 10 December 2026 | B01–B02 | Python 3.12 suite passed 40 tests and skipped two pending CLI tests. Ruff passed. The `fork_demo` CLI command could not start because `swarmflow.cli` is absent. |
 | 13 December 2026 | B03–B08 | Registered all five policies and passed 43 routing tests on Python 3.12. A03 verified same-time intent publication before physical requests. The routing handoff records candidate defaults and the workload digest argument. Full-wave acceptance and the release freeze are open. |
 | 13 December 2026 | B03–B08 | All five policies completed the same 24 workloads. Reproduced 6,726 matched decisions and retained the 60 s horizon after the [development trial](../contributions/Routing-research.md). |
+| 13 December 2026 | B01–B08 | The frozen defaults ran all five policies. Traced the sampled path on peak 1001 and the slower wave on peak 1009. Constant-trail and full routing tied on all four peak median ratios. [Release checks](../submission/Release-checks.md) |

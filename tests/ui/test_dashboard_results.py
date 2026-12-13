@@ -14,6 +14,7 @@ from swarmflow.domain import (
     EventType,
     PolicyId,
     RunStatus,
+    ScenarioId,
     TopologyAction,
     TopologyChange,
     WaveTrace,
@@ -352,3 +353,43 @@ def test_static_dashboard_archive_replays_through_cli(tmp_path):
         == 0
     )
     assert (tmp_path / "replayed" / "events.jsonl").read_bytes() == expected
+
+
+def test_closure_shortcuts_seek_the_actual_control_events_without_rerunning():
+    app = run_fork("in_flight")
+    run, archive = app.session_state.run_output
+    for kind, time_ms in [(EventType.CLOSURE, 10_000), (EventType.REOPEN, 30_000)]:
+        app.button(key=f"result_replay_swarm_{kind}").click().run()
+        assert not app.exception
+        cursor = app.selectbox(key="result_replay_swarm_cursor").value
+        event = run.trace.events[cursor - 1]
+        assert event.type == kind and event.t_ms == time_ms
+        assert app.session_state.run_output[1] == archive
+
+
+def test_new_comparison_starts_with_its_own_first_policy_and_event():
+    app = AppTest.from_file(APP_PATH, default_timeout=15).run()
+    app.selectbox(key="case_input").select("long_wait")
+    app.button[0].click().run()
+    app.selectbox(key="result_policy").select(PolicyId.SWARM).run()
+    app.selectbox(key="result_replay_swarm_cursor").select(66).run()
+    app.selectbox(key="case_input").select("in_flight")
+    app.button[0].click().run()
+    assert app.selectbox(key="result_policy").value == PolicyId.STATIC
+    app.button(key="result_replay_static_CLOSURE").click().run()
+    assert app.selectbox(key="result_replay_static_cursor").value == 18
+    assert "Closed directed edges" in app.warning[0].value
+    assert not app.exception
+
+
+def test_stale_shortcut_focuses_the_picker_and_corresponding_recommendation():
+    app = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    app.selectbox(key="scenario_input").select(ScenarioId.SPARSE).run()
+    app.number_input(key="seed_input").set_value(1001)
+    app.multiselect(key="policies_input").set_value([PolicyId.SWARM])
+    app.button[0].click().run()
+    app.button(key="result_replay_swarm_STALE_FALLBACK").click().run()
+    assert not app.exception
+    assert app.selectbox(key="result_replay_swarm_picker").value == "P04"
+    assert app.selectbox(key="result_replay_swarm_cursor").value == 281
+    assert any("decision:P04:d6" in title.value for title in app.subheader)
