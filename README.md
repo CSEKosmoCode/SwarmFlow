@@ -88,10 +88,3 @@ The [routing study](docs/contributions/Routing-research.md) explains the time-de
 | B | Routing and ant-inspired mechanism | [Member B progress](docs/progress/SwarmFlow-Member-B-Progress.md) |
 | C | Reviewer experience and hosting | [Member C progress](docs/progress/SwarmFlow-Member-C-Progress.md) |
 | D | Evaluation and release | [Member D progress](docs/progress/SwarmFlow-Member-D-Progress.md) |
-
-## Codex skills
-
-- [swarmflow-implement](.agents/skills/swarmflow-implement/SKILL.md) for implementing or repairing an assigned task.
-- [swarmflow-verify](.agents/skills/swarmflow-verify/SKILL.md) for checking the simulator, policies, CLI, dashboard and replay together.
-- [swarmflow-benchmark](.agents/skills/swarmflow-benchmark/SKILL.md) for tuning on development workloads and auditing held-out comparisons.
-- [swarmflow-submit](.agents/skills/swarmflow-submit/SKILL.md) for reviewing the prototype, evidence, report and video before submission.
